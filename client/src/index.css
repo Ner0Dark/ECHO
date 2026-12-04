@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-echo: #8b5cf6;
+  --color-echo-soft: #c4b5fd;
+  --color-ink: #09090b;
+  --color-panel: #131318;
+  --color-raise: #1d1d25;
+  --font-sans: 'Outfit', system-ui, sans-serif;
+}
+
+html, body, #root { height: 100%; overflow: hidden; }
+body { background: var(--color-ink); color: #fff; font-family: var(--font-sans); }
+
+/* Barra de rolagem: some até o mouse entrar na área, sem mexer no layout */
+main { scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable; }
+main:hover { scrollbar-color: #3a3a48 transparent; }
+
+/* Sliders (progresso e volume) */
+.echo-range {
+  -webkit-appearance: none; appearance: none; height: 4px; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(to right, var(--color-echo) var(--p), #3a3a48 var(--p));
+  transition: height .15s;
+}
+.echo-range:hover { height: 6px; }
+.echo-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 0; height: 0; border-radius: 50%; background: #fff;
+  transition: width .15s, height .15s, box-shadow .15s;
+}
+.echo-range:hover::-webkit-slider-thumb { width: 14px; height: 14px; box-shadow: 0 0 0 5px rgb(139 92 246 / .35); }
+.echo-range::-moz-range-thumb { width: 0; height: 0; border: 0; background: #fff; }
+.echo-range:hover::-moz-range-thumb { width: 14px; height: 14px; }
+
+/* Equalizador */
+@keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.eq span { display: block; width: 3px; height: 14px; background: var(--color-echo); border-radius: 2px; transform-origin: bottom; animation: eq 1s ease-in-out infinite; }
+.eq span:nth-child(2) { animation-delay: .25s; }
+.eq span:nth-child(3) { animation-delay: .5s; }
+.eq.paused span { animation-play-state: paused; transform: scaleY(.3); }
+@media (prefers-reduced-motion: reduce) { .eq span { animation: none; } }
+
+/* O iframe do YouTube preenche a caixa (mini e tela cheia) */
+#video-box iframe { width: 100%; height: 100%; }
