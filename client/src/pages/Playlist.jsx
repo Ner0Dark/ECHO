@@ -22,8 +22,8 @@ export default function Playlist({ liked }) {
 
   return (
     <div>
-      <div className="flex items-end gap-6 mb-8">
-        <label className={`relative w-48 h-48 shrink-0 rounded-xl overflow-hidden bg-raise grid place-items-center shadow-2xl group ${liked ? '' : 'cursor-pointer'}`}>
+      <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 mb-8">
+        <label className={`relative w-44 h-44 sm:w-48 sm:h-48 shrink-0 rounded-xl overflow-hidden bg-raise grid place-items-center shadow-2xl group ${liked ? '' : 'cursor-pointer'}`}>
           {liked ? <span className="w-full h-full grid place-items-center bg-gradient-to-br from-echo to-indigo-900"><Heart size={64} fill="#fff" /></span>
             : pl.cover ? <img src={pl.cover} alt="" className="w-full h-full object-cover" /> : <Camera size={40} className="text-zinc-500" />}
           {!liked && (
@@ -33,12 +33,12 @@ export default function Playlist({ liked }) {
             </>
           )}
         </label>
-        <div className="min-w-0">
+        <div className="min-w-0 w-full">
           <p className="text-sm text-zinc-300">Playlist</p>
-          {liked ? <h1 className="text-5xl font-extrabold tracking-tight">{pl.name}</h1> : (
+          {liked ? <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">{pl.name}</h1> : (
             <input defaultValue={pl.name} maxLength={60} aria-label="Nome da playlist"
               onBlur={(e) => lib.updatePlaylist(pl.id, { name: e.target.value.trim() || pl.name })}
-              className="w-full bg-transparent text-5xl font-extrabold tracking-tight outline-none rounded-md px-1 -ml-1 hover:bg-white/5 focus:bg-white/10" />
+              className="w-full bg-transparent text-3xl sm:text-5xl font-extrabold tracking-tight outline-none rounded-md px-1 -ml-1 hover:bg-white/5 focus:bg-white/10" />
           )}
           <p className="mt-2 text-zinc-300">{pl.tracks.length} músicas</p>
         </div>

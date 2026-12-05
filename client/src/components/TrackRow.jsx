@@ -32,7 +32,7 @@ export default function TrackRow({ track, queue, n, onRemove }) {
   const liked = useLib((s) => s.likes.some((t) => t.id === track.id));
   const toggleLike = useLib((s) => s.toggleLike);
   const [menu, setMenu] = useState(false);
-  const act = 'opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-white transition';
+  const act = 'md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:text-white transition';
 
   return (
     <div className="group relative grid grid-cols-[32px_1fr_auto] items-center gap-3 px-3 py-2 rounded-md hover:bg-raise">

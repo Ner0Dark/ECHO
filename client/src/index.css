@@ -43,3 +43,10 @@ main:hover { scrollbar-color: #3a3a48 transparent; }
 
 /* O iframe do YouTube preenche a caixa (mini e tela cheia) */
 #video-box iframe { width: 100%; height: 100%; }
+
+/* Celular: sem hover, então a bolinha dos sliders fica sempre visível */
+@media (hover: none) {
+  .echo-range { height: 6px; }
+  .echo-range::-webkit-slider-thumb { width: 14px; height: 14px; }
+}
+html { -webkit-tap-highlight-color: transparent; }

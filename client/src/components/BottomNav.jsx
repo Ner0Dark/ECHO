@@ -1,0 +1,17 @@
+import { NavLink } from 'react-router-dom';
+import { Home, Search, Library } from 'lucide-react';
+
+const tabs = [['/', Home, 'Início', true], ['/search', Search, 'Buscar'], ['/library', Library, 'Biblioteca']];
+
+export default function BottomNav() {
+  return (
+    <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 flex bg-ink/95 backdrop-blur border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+      {tabs.map(([to, Icon, label, end]) => (
+        <NavLink key={to} to={to} end={end}
+          className={({ isActive }) => `flex-1 flex flex-col items-center gap-1 py-2 text-xs font-semibold transition-colors ${isActive ? 'text-echo' : 'text-zinc-400'}`}>
+          <Icon size={22} />{label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

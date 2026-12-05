@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Play, Pause, SkipBack, SkipForward, Volume1, Volume2, VolumeX, Maximize2, Minimize2, Bluetooth,
-  Video, Disc3, Clapperboard, Music, Settings, Shuffle, Repeat, Repeat1, Sparkles, Check,
+  Video, Disc3, Clapperboard, Music, Settings, Shuffle, Repeat, Repeat1, Sparkles, Check, ChevronDown,
 } from "lucide-react";
 import { usePlayer } from "../store/player";
 import { useLib } from "../store/library";
-import { API, fmt } from "../lib/api";
+import { apiFetch, fmt } from "../lib/api";
 
 const Q = { highres: "4K+", hd2160: "4K", hd1440: "1440p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
 
@@ -47,6 +47,14 @@ export default function Player() {
   const [ctl, setCtl] = useState(true);
   const [pop, setPop] = useState(null);
   const [quality, setQuality] = useState("");
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 767px)");
+    const h = () => setIsMobile(m.matches);
+    m.addEventListener("change", h);
+    return () => m.removeEventListener("change", h);
+  }, []);
   const [mode, setMode] = useState(() => (localStorage.getItem("echo:mode") === "cover" ? "cover" : "video"));
   const [source, setSource] = useState(() => (localStorage.getItem("echo:source") === "audio" ? "audio" : "clip"));
   const s = usePlayer();
@@ -86,7 +94,7 @@ export default function Player() {
     const t = usePlayer.getState().current();
     if (!t || !yt.current?.loadVideoById) return;
     setError(""); setQuality("");
-    fetch(`${API}/api/resolve?title=${encodeURIComponent(t.title)}&artist=${encodeURIComponent(t.artist.name)}&kind=${kind}`)
+    apiFetch(`/api/resolve?title=${encodeURIComponent(t.title)}&artist=${encodeURIComponent(t.artist.name)}&kind=${kind}`)
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);
@@ -172,6 +180,11 @@ export default function Player() {
   const isCover = mode === "cover";
   const side = (on) => `transition hover:scale-110 ${on ? "text-echo" : "text-zinc-400 hover:text-white"}`;
 
+  const place = isMobile
+    ? sheet ? `left-4 right-4 top-16 z-[70] ${isCover ? "aspect-square" : "aspect-video"}` : "right-2 bottom-28 z-20 w-40 aspect-video opacity-0 pointer-events-none"
+    : `right-4 bottom-28 z-20 w-80 aspect-video ${track ? "" : "opacity-0 pointer-events-none"}`;
+  const pct = s.duration ? (s.progress / s.duration) * 100 : 0;
+
   const Transport = ({ big }) => (
     <div className="flex items-center gap-5">
       <button onClick={() => s.setShuffle(!s.shuffle)} aria-label="Aleatório" aria-pressed={s.shuffle} title="Aleatório" className={side(s.shuffle)}><Shuffle size={big ? 22 : 18} /></button>
@@ -187,11 +200,65 @@ export default function Player() {
     </div>
   );
 
+  const mobileUI = (
+    <>
+      {track && !sheet && (
+        <div onClick={() => setSheet(true)} className="md:hidden fixed inset-x-2 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 overflow-hidden rounded-xl bg-raise/95 backdrop-blur p-2 shadow-xl">
+          <img src={track.album.cover_small} alt="" className="w-11 h-11 rounded-md shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold truncate text-sm">{track.title}</p>
+            <p className="text-xs text-zinc-400 truncate">{error || track.artist.name}</p>
+          </div>
+          <button onClick={(e) => { e.stopPropagation(); toggle(); }} aria-label={s.playing ? "Pausar" : "Tocar"} className="w-10 h-10 grid place-items-center">
+            {s.playing ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+          </button>
+          <button onClick={(e) => { e.stopPropagation(); s.next(); }} aria-label="Próxima" className="w-10 h-10 grid place-items-center"><SkipForward size={22} fill="currentColor" /></button>
+          <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10"><div className="h-full bg-echo" style={{ width: `${pct}%` }} /></div>
+        </div>
+      )}
+      {sheet && track && (
+        <div className="md:hidden fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-gradient-to-b from-[#2d1f5e] to-ink pb-[env(safe-area-inset-bottom)]">
+          <div className="flex items-center justify-between h-16 px-4 shrink-0">
+            <button onClick={() => setSheet(false)} aria-label="Fechar"><ChevronDown size={30} /></button>
+            <p className="text-sm font-semibold">Tocando agora</p>
+            <span className="w-7" />
+          </div>
+          <div className={`mx-4 shrink-0 ${isCover ? "aspect-square" : "aspect-video"}`} />
+          <div className="px-6 pt-5 space-y-5">
+            <div>
+              <p className="text-2xl font-bold">{track.title}</p>
+              <p className="text-zinc-300">{track.artist.name}</p>
+              {error && <p className="text-sm text-red-400">{error}</p>}
+            </div>
+            <div className="flex items-center gap-3 text-xs text-zinc-400 tabular-nums">
+              <span className="w-10 text-right">{fmt(s.progress)}</span>
+              <Slider value={s.progress} max={s.duration} onChange={seek} label="Progresso" className="flex-1" />
+              <span className="w-10">{fmt(s.duration)}</span>
+            </div>
+            <div className="flex justify-center"><Transport big /></div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Seg label="Exibição" value={mode} onChange={pick("echo:mode", setMode)} options={[["cover", Disc3, "Mostrar a capa"], ["video", Video, "Mostrar o vídeo"]]} />
+              <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Só a faixa (sem clipe)"]]} />
+              <button onClick={() => s.setAutoplay(!s.autoplay)} aria-pressed={s.autoplay} aria-label="Rádio automática" className={`p-2 rounded-full bg-raise ${s.autoplay ? "text-echo" : "text-zinc-400"}`}><Sparkles size={18} /></button>
+              <button onClick={toggleFs} aria-label="Tela cheia" className="p-2 rounded-full bg-raise text-zinc-300"><Maximize2 size={18} /></button>
+            </div>
+            <div className="flex items-center justify-center gap-3 text-sm text-zinc-400">
+              <label htmlFor="qsel">Qualidade</label>
+              <select id="qsel" value={qpref} onChange={(e) => setQ(e.target.value)} className="rounded-lg bg-raise px-3 py-2 text-white">
+                {Object.entries(QP).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+              <span>Em uso: {Q[quality] || "—"}</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
       <div id="video-box" ref={box} onMouseMove={fs ? wake : undefined}
-        className={`group fixed right-4 bottom-28 z-20 w-80 aspect-video rounded-xl overflow-hidden bg-black shadow-2xl transition-opacity duration-300 ${
-          track || fs ? "" : "opacity-0 pointer-events-none"} ${fs && !ctl ? "cursor-none" : ""}`}>
+        className={`group fixed ${place} rounded-xl overflow-hidden bg-black shadow-2xl transition-opacity duration-300 ${fs && !ctl ? "cursor-none" : ""}`}>
         <div className={`absolute left-0 top-0 ${isCover ? "opacity-0" : ""}`} style={wrapStyle}><div id="yt-player" /></div>
         {isCover && track && (
           <div className="absolute inset-0 grid place-items-center overflow-hidden bg-black">
@@ -200,7 +267,7 @@ export default function Player() {
           </div>
         )}
         <div className="absolute inset-0" onClick={toggle} />
-        {!fs && <button onClick={toggleFs} aria-label="Tela cheia" className="absolute top-2 right-2 p-2 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition hover:bg-echo"><Maximize2 size={16} /></button>}
+        {!fs && <button onClick={toggleFs} aria-label="Tela cheia" className="absolute top-2 right-2 p-2 rounded-full bg-black/60 md:opacity-0 md:group-hover:opacity-100 transition hover:bg-echo"><Maximize2 size={16} /></button>}
         {fs && (
           <div className={`absolute inset-0 flex flex-col justify-between pointer-events-none transition-opacity duration-300 ${ctl ? "opacity-100" : "opacity-0"}`}>
             <div className="pointer-events-auto flex items-start justify-between p-6 bg-gradient-to-b from-black/80 to-transparent">
@@ -222,6 +289,7 @@ export default function Player() {
         )}
       </div>
 
+      {!isMobile && (
       <footer className="relative z-30 col-span-full grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] items-center px-2">
         <div className="flex items-center gap-3 min-w-0">
           {track && (
@@ -291,6 +359,8 @@ export default function Player() {
           </div>
         )}
       </footer>
+      )}
+      {isMobile && mobileUI}
     </>
   );
 }
