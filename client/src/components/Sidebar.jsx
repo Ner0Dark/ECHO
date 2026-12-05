@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Search, Library, Plus, Heart, Music } from 'lucide-react';
+import { Home, Search, Library, Plus, Heart, Music, Settings } from 'lucide-react';
 import Logo from './Logo.jsx';
 import { useLib } from '../store/library';
 import { useUI } from '../store/ui';
@@ -20,6 +20,7 @@ export default function Sidebar() {
         <div className="px-3 pb-2"><Logo /></div>
         <NavLink to="/" end className={nav}><Home size={22} /> Início</NavLink>
         <NavLink to="/search" className={nav}><Search size={22} /> Buscar</NavLink>
+        <NavLink to="/settings" className={nav}><Settings size={22} /> Ajustes</NavLink>
       </div>
       <div className="bg-panel rounded-xl p-3 flex-1 min-h-0 flex flex-col">
         <div className="flex items-center justify-between px-2 py-1 text-zinc-400 font-semibold">
@@ -29,7 +30,7 @@ export default function Sidebar() {
         </div>
         <div className="mt-2 flex-1 overflow-y-auto space-y-1">
           <NavLink to="/liked" className={item}>
-            <span className="w-12 h-12 rounded-md grid place-items-center bg-gradient-to-br from-echo to-indigo-900"><Heart size={20} fill="#fff" /></span>
+            <span className="w-12 h-12 rounded-md grid place-items-center bg-gradient-to-br from-echo to-[var(--tint)]"><Heart size={20} fill="#fff" /></span>
             <span className="min-w-0"><span className="block font-medium truncate">Músicas curtidas</span><span className="block text-sm text-zinc-400">{likes.length} músicas</span></span>
           </NavLink>
           {playlists.map((p) => (

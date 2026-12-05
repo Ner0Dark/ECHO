@@ -3,9 +3,14 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import AccessGate from './components/AccessGate.jsx';
+import { initTheme } from './store/theme';
+import { initAuth } from './store/auth';
 import './index.css';
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');
+
+initTheme();
+initAuth();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

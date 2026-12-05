@@ -15,7 +15,7 @@ export default function Library() {
         <button onClick={() => openCreate()} className="flex items-center gap-2 rounded-full bg-echo px-4 py-2 font-semibold active:scale-95 transition"><Plus size={18} /> Nova</button>
       </div>
       <Link to="/liked" className={row}>
-        <span className="w-14 h-14 rounded-md grid place-items-center bg-gradient-to-br from-echo to-indigo-900"><Heart size={22} fill="#fff" /></span>
+        <span className="w-14 h-14 rounded-md grid place-items-center bg-gradient-to-br from-echo to-[var(--tint)]"><Heart size={22} fill="#fff" /></span>
         <span><span className="block font-medium">Músicas curtidas</span><span className="block text-sm text-zinc-400">{likes.length} músicas</span></span>
       </Link>
       {playlists.map((p) => (

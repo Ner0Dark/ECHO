@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { usePlayer } from "../store/player";
 import { useLib } from "../store/library";
+import { useTheme } from "../store/theme";
 import { apiFetch, fmt } from "../lib/api";
 
 const Q = { highres: "4K+", hd2160: "4K", hd1440: "1440p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
@@ -139,7 +140,11 @@ export default function Player() {
     loadRef.current(source);
   }, [track?.id, ready, source]);
 
-  useEffect(() => { if (track) useLib.getState().pushRecent(track); }, [track?.id]);
+  useEffect(() => {
+    if (!track) return;
+    useLib.getState().pushRecent(track);
+    document.title = `${track.title} · ${useTheme.getState().appName}`;
+  }, [track?.id]);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -175,6 +180,18 @@ export default function Player() {
   const toggleMute = () => {
     if (s.volume > 0) { lastVol.current = s.volume; s.setVolume(0); } else s.setVolume(lastVol.current || 80);
   };
+  // Atalhos: espaço = play/pause, Shift+setas = faixa, M = mudo
+  useEffect(() => {
+    const onKey = (e) => {
+      if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+      if (e.code === "Space") { e.preventDefault(); toggle(); }
+      else if (e.shiftKey && e.code === "ArrowRight") usePlayer.getState().next();
+      else if (e.shiftKey && e.code === "ArrowLeft") usePlayer.getState().prev();
+      else if (e.key === "m") toggleMute();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const maxQuality = () => { pick("echo:mode", setMode)("video"); setPop(null); setTimeout(toggleFs, 50); };
   const VolIcon = s.volume === 0 ? VolumeX : s.volume < 50 ? Volume1 : Volume2;
   const isCover = mode === "cover";
@@ -217,7 +234,7 @@ export default function Player() {
         </div>
       )}
       {sheet && track && (
-        <div className="md:hidden fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-gradient-to-b from-[#2d1f5e] to-ink pb-[env(safe-area-inset-bottom)]">
+        <div className="md:hidden fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-gradient-to-b from-[var(--tint)] to-ink pb-[env(safe-area-inset-bottom)]">
           <div className="flex items-center justify-between h-16 px-4 shrink-0">
             <button onClick={() => setSheet(false)} aria-label="Fechar"><ChevronDown size={30} /></button>
             <p className="text-sm font-semibold">Tocando agora</p>

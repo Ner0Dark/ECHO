@@ -24,7 +24,7 @@ export default function Playlist({ liked }) {
     <div>
       <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 mb-8">
         <label className={`relative w-44 h-44 sm:w-48 sm:h-48 shrink-0 rounded-xl overflow-hidden bg-raise grid place-items-center shadow-2xl group ${liked ? '' : 'cursor-pointer'}`}>
-          {liked ? <span className="w-full h-full grid place-items-center bg-gradient-to-br from-echo to-indigo-900"><Heart size={64} fill="#fff" /></span>
+          {liked ? <span className="w-full h-full grid place-items-center bg-gradient-to-br from-echo to-[var(--tint)]"><Heart size={64} fill="#fff" /></span>
             : pl.cover ? <img src={pl.cover} alt="" className="w-full h-full object-cover" /> : <Camera size={40} className="text-zinc-500" />}
           {!liked && (
             <>

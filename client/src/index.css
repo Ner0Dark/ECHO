@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -10,6 +10,7 @@
   --font-sans: 'Outfit', system-ui, sans-serif;
 }
 
+:root { --tint: #2b1d5a; --h: 262; }
 html, body, #root { height: 100%; overflow: hidden; }
 body { background: var(--color-ink); color: #fff; font-family: var(--font-sans); }
 

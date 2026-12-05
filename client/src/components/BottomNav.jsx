@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Search, Library } from 'lucide-react';
+import { Home, Search, Library, User } from 'lucide-react';
 
-const tabs = [['/', Home, 'Início', true], ['/search', Search, 'Buscar'], ['/library', Library, 'Biblioteca']];
+const tabs = [['/', Home, 'Início', true], ['/search', Search, 'Buscar'], ['/library', Library, 'Biblioteca'], ['/settings', User, 'Ajustes']];
 
 export default function BottomNav() {
   return (
