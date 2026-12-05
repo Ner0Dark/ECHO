@@ -41,6 +41,10 @@ export const usePlayer = create((set, get) => ({
   cycleRepeat: () => set((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' })),
   setAutoplay: (autoplay) => set({ autoplay }),
   setPlaying: (playing) => set({ playing }),
-  setProgress: (progress, duration) => set({ progress, duration }),
+  setProgress: (progress, duration) => {
+    const s = get();
+    if (Math.abs(s.progress - progress) < 0.25 && s.duration === duration) return;
+    set({ progress, duration });
+  },
   setVolume: (volume) => set({ volume }),
 }));

@@ -37,7 +37,7 @@ export function applyTheme(t) {
   const r = (RADII[t.radius] || RADII.normal).v;
   ['md', 'lg', 'xl', '2xl'].forEach((k, i) => el.setProperty(`--radius-${k}`, `${r[i]}px`));
   el.setProperty('--font-sans', `'${t.font}', system-ui, sans-serif`);
-  if (!document.title.includes(' · ')) document.title = t.appName;
+  if (!document.title.includes(' · ')) document.title = (t.appName || '').trim() || 'ECHO';
 }
 
 export const useTheme = create(persist((set) => ({

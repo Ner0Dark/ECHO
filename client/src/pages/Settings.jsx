@@ -89,7 +89,7 @@ export default function Settings() {
       </Section>
 
       <Section title="Nome do site">
-        <input value={t.appName} maxLength={16} onChange={(e) => t.update({ appName: e.target.value || 'ECHO' })} aria-label="Nome do site"
+        <input value={t.appName} maxLength={16} onChange={(e) => t.update({ appName: e.target.value })} aria-label="Nome do site"
           className="w-full max-w-xs rounded-lg bg-raise px-4 py-2.5 outline-none focus:ring-2 ring-echo" />
       </Section>
 

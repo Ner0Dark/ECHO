@@ -12,6 +12,7 @@ const snapshot = () => {
 };
 let applyingRemote = false;
 let timer;
+let pulledFor = null;
 
 const push = (user) => supabase.from('user_data').upsert({ user_id: user.id, data: snapshot(), updated_at: new Date().toISOString() });
 
@@ -32,7 +33,10 @@ export function initAuth() {
   const handle = async (session) => {
     const user = session?.user || null;
     useAuth.setState({ user, ready: true });
-    if (user) await pull(user);
+    if (!user) { pulledFor = null; return; }
+    if (pulledFor === user.id) return; // o Supabase repete o evento ao voltar para a aba
+    pulledFor = user.id;
+    try { await pull(user); } catch (e) { console.error('sync:', e); }
   };
   supabase.auth.getSession().then(({ data }) => handle(data.session));
   supabase.auth.onAuthStateChange((evt, session) => { if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT') handle(session); });
@@ -40,7 +44,7 @@ export function initAuth() {
     const { user } = useAuth.getState();
     if (!user || applyingRemote) return;
     clearTimeout(timer);
-    timer = setTimeout(() => push(user), 1500);
+    timer = setTimeout(() => push(user).catch((e) => console.error('sync:', e)), 1500);
   };
   useLib.subscribe(schedule);
   useTheme.subscribe(schedule);
@@ -57,4 +61,19 @@ export const signUp = async (name, email, password) => {
   if (data.user && data.user.identities?.length === 0) return { error: { message: 'already registered' } };
   return { needsConfirm: !data.session };
 };
-export const signOut = () => supabase.auth.signOut();
+// Antes de sair, guarda tudo na nuvem e limpa este aparelho (privacidade em aparelho compartilhado)
+export const signOut = async () => {
+  const { user } = useAuth.getState();
+  clearTimeout(timer);
+  if (user) {
+    try {
+      const { error } = await push(user);
+      if (!error) {
+        applyingRemote = true;
+        useLib.setState({ playlists: [], likes: [], recents: [] });
+        applyingRemote = false;
+      }
+    } catch { /* sem internet: mantém os dados locais */ }
+  }
+  await supabase.auth.signOut();
+};

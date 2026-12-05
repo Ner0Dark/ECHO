@@ -36,7 +36,7 @@ export default function Playlist({ liked }) {
         <div className="min-w-0 w-full">
           <p className="text-sm text-zinc-300">Playlist</p>
           {liked ? <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">{pl.name}</h1> : (
-            <input defaultValue={pl.name} maxLength={60} aria-label="Nome da playlist"
+            <input key={pl.id} defaultValue={pl.name} maxLength={60} aria-label="Nome da playlist"
               onBlur={(e) => lib.updatePlaylist(pl.id, { name: e.target.value.trim() || pl.name })}
               className="w-full bg-transparent text-3xl sm:text-5xl font-extrabold tracking-tight outline-none rounded-md px-1 -ml-1 hover:bg-white/5 focus:bg-white/10" />
           )}

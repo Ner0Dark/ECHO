@@ -9,7 +9,7 @@ export default function Logo({ size = 32 }) {
         <circle cx="16" cy="16" r="10" stroke="currentColor" strokeOpacity=".65" strokeWidth="2" />
         <circle cx="16" cy="16" r="5" fill="currentColor" />
       </svg>
-      <span className="text-2xl font-extrabold tracking-tight text-white">{name}</span>
+      <span className="text-2xl font-extrabold tracking-tight text-white">{name.trim() || 'ECHO'}</span>
     </div>
   );
 }

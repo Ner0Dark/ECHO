@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { get } from '../lib/api';
 import { usePlayer } from '../store/player';
 import { useLib } from '../store/library';
@@ -12,6 +12,7 @@ export default function Home() {
   const [recs, setRecs] = useState([]);
   const [error, setError] = useState(false);
   const playTrack = usePlayer((s) => s.playTrack);
+  const nav = useNavigate();
   const last = useLib((s) => s.recents[0]);
   const first = useAuth((s) => s.user?.user_metadata?.full_name?.split(' ')[0]);
   const hour = new Date().getHours();
@@ -72,7 +73,7 @@ export default function Home() {
       <section>
         <h2 className="text-2xl font-bold mb-4">Artistas em alta</h2>
         <div className={grid}>
-          {chart.artists.data.slice(0, 5).map((a) => <Card key={a.id} round img={a.picture_medium} title={a.name} subtitle="Artista" />)}
+          {chart.artists.data.slice(0, 5).map((a) => <Card key={a.id} round img={a.picture_medium} title={a.name} subtitle="Artista" onClick={() => nav(`/search?q=${encodeURIComponent(a.name)}`)} />)}
         </div>
       </section>
     </div>

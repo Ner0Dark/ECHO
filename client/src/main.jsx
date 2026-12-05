@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import AccessGate from './components/AccessGate.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { initTheme } from './store/theme';
 import { initAuth } from './store/auth';
 import './index.css';
@@ -15,9 +16,11 @@ initAuth();
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AccessGate>
-        <App />
-      </AccessGate>
+      <ErrorBoundary>
+        <AccessGate>
+          <App />
+        </AccessGate>
+      </ErrorBoundary>
     </BrowserRouter>
   </StrictMode>
 );

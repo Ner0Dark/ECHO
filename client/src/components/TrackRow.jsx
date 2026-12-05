@@ -40,7 +40,7 @@ export default function TrackRow({ track, queue, n, onRemove }) {
     <div className="group relative grid grid-cols-[32px_1fr_auto] items-center gap-3 px-3 py-2 rounded-md hover:bg-raise">
       <span className={`text-center ${active ? 'text-echo' : 'text-zinc-500'}`}>{n}</span>
       <button onClick={() => playTrack(track, queue)} className="flex items-center gap-3 min-w-0 text-left">
-        <img src={track.album.cover_small} alt="" className="w-11 h-11 rounded shrink-0" />
+        <img src={track.album?.cover_small} alt="" className="w-11 h-11 rounded shrink-0" />
         <span className="min-w-0">
           <span className={`block truncate font-medium ${active ? 'text-echo-soft' : ''}`}>{track.title}</span>
           <span className="block truncate text-sm text-zinc-400">{track.artist.name}</span>

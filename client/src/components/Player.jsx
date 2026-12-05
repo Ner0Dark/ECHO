@@ -42,6 +42,7 @@ export default function Player() {
   const fellBack = useRef(false);
   const loadRef = useRef(null);
   const sourceRef = useRef("clip");
+  const reqId = useRef(0);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [fs, setFs] = useState(false);
@@ -95,21 +96,25 @@ export default function Player() {
     const t = usePlayer.getState().current();
     if (!t || !yt.current?.loadVideoById) return;
     setError(""); setQuality("");
+    const req = ++reqId.current; // ignora respostas antigas se a pessoa pular rápido
     apiFetch(`/api/resolve?title=${encodeURIComponent(t.title)}&artist=${encodeURIComponent(t.artist.name)}&kind=${kind}`)
       .then((r) => r.json())
       .then((d) => {
+        if (req !== reqId.current) return;
         if (d.error) throw new Error(d.error);
         if (!d.videoId) throw new Error("Nenhum vídeo encontrado para esta faixa");
         yt.current.loadVideoById(d.videoId);
       })
-      .catch((e) => { setError(e.message); usePlayer.getState().setPlaying(false); });
+      .catch((e) => {
+        if (req !== reqId.current) return;
+        setError(e.message === "Failed to fetch" ? "Sem conexão com o servidor" : e.message);
+        usePlayer.getState().setPlaying(false);
+      });
   };
 
   useEffect(() => {
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    document.body.appendChild(tag);
-    window.onYouTubeIframeAPIReady = () => {
+    const create = () => {
+      if (yt.current) return;
       yt.current = new window.YT.Player("yt-player", {
         width: "100%", height: "100%",
         playerVars: { controls: 0, playsinline: 1, rel: 0, disablekb: 1, modestbranding: 1 },
@@ -132,6 +137,15 @@ export default function Player() {
         },
       });
     };
+    if (window.YT?.Player) create();
+    else {
+      window.onYouTubeIframeAPIReady = create;
+      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.body.appendChild(tag);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -143,7 +157,7 @@ export default function Player() {
   useEffect(() => {
     if (!track) return;
     useLib.getState().pushRecent(track);
-    document.title = `${track.title} · ${useTheme.getState().appName}`;
+    document.title = `${track.title} · ${useTheme.getState().appName.trim() || "ECHO"}`;
   }, [track?.id]);
 
   useEffect(() => {
@@ -252,7 +266,7 @@ export default function Player() {
               <Slider value={s.progress} max={s.duration} onChange={seek} label="Progresso" className="flex-1" />
               <span className="w-10">{fmt(s.duration)}</span>
             </div>
-            <div className="flex justify-center"><Transport big /></div>
+            <div className="flex justify-center">{Transport({ big: true })}</div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Seg label="Exibição" value={mode} onChange={pick("echo:mode", setMode)} options={[["cover", Disc3, "Mostrar a capa"], ["video", Video, "Mostrar o vídeo"]]} />
               <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Só a faixa (sem clipe)"]]} />
@@ -300,7 +314,7 @@ export default function Player() {
                 <Slider value={s.progress} max={s.duration} onChange={seek} label="Progresso" className="flex-1" />
                 <span className="w-12">{fmt(s.duration)}</span>
               </div>
-              <Transport big />
+              {Transport({ big: true })}
             </div>
           </div>
         )}
@@ -325,7 +339,7 @@ export default function Player() {
         </div>
 
         <div className="flex flex-col items-center gap-1.5">
-          <Transport />
+          {Transport({})}
           <div className="flex items-center gap-2 w-full max-w-xl text-xs text-zinc-400 tabular-nums">
             <span className="w-10 text-right">{fmt(s.progress)}</span>
             <Slider value={s.progress} max={s.duration} onChange={seek} label="Progresso" className="flex-1" />

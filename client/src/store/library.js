@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export const slim = (t) => ({
-  id: t.id, title: t.title, duration: t.duration,
-  artist: { id: t.artist.id, name: t.artist.name },
-  album: {
-    title: t.album.title, cover_small: t.album.cover_small, cover_medium: t.album.cover_medium,
-    cover_big: t.album.cover_big, cover_xl: t.album.cover_xl,
-  },
-});
+export const slim = (t) => {
+  const a = t.album || {};
+  return {
+    id: t.id, title: t.title, duration: t.duration,
+    artist: { id: t.artist?.id, name: t.artist?.name || '' },
+    album: { title: a.title || '', cover_small: a.cover_small, cover_medium: a.cover_medium, cover_big: a.cover_big, cover_xl: a.cover_xl },
+  };
+};
 
 export const useLib = create(
   persist(
