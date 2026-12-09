@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Search, Library, Plus, Heart, Music, Settings } from 'lucide-react';
+import { Home, Search, Library, Plus, Heart, Music, Settings, Download } from 'lucide-react';
 import Logo from './Logo.jsx';
 import { useLib } from '../store/library';
 import { useUI } from '../store/ui';
@@ -23,6 +23,7 @@ export default function Sidebar() {
         <div className="px-3 pb-2"><Logo /></div>
         <NavLink to="/" end className={nav}><Home size={22} /> Início</NavLink>
         <NavLink to="/search" className={nav}><Search size={22} /> Buscar</NavLink>
+        <NavLink to="/downloader" className={nav}><Download size={22} /> Downloader</NavLink>
         <NavLink to="/settings" className={nav}>{user ? <Avatar size={24} /> : <Settings size={22} />} Ajustes</NavLink>
       </div>
       <div className="bg-panel rounded-xl p-3 flex-1 min-h-0 flex flex-col">

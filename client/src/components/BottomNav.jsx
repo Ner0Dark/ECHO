@@ -1,9 +1,9 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Search, Library, User } from 'lucide-react';
+import { Home, Search, Library, User, Download } from 'lucide-react';
 import { useAuth } from '../store/auth';
 import Avatar from './Avatar.jsx';
 
-const tabs = [['/', Home, 'Início', true], ['/search', Search, 'Buscar'], ['/library', Library, 'Biblioteca'], ['/settings', User, 'Ajustes']];
+const tabs = [['/', Home, 'Início', true], ['/search', Search, 'Buscar'], ['/downloader', Download, 'Baixar'], ['/library', Library, 'Biblioteca'], ['/settings', User, 'Ajustes']];
 
 export default function BottomNav() {
   const user = useAuth((s) => s.user);

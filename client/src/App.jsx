@@ -9,6 +9,7 @@ import Playlist from './pages/Playlist.jsx';
 import Genre from './pages/Genre.jsx';
 import Library from './pages/Library.jsx';
 import Settings from './pages/Settings.jsx';
+import Downloader from './pages/Downloader.jsx';
 import Toast from './components/Toast.jsx';
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/liked" element={<Playlist liked />} />
           <Route path="/genre/:id" element={<Genre />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/downloader" element={<Downloader />} />
           <Route path="*" element={<p className="text-zinc-400">Página não encontrada.</p>} />
         </Routes>
       </main>
