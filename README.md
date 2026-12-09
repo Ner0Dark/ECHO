@@ -1,17 +1,1 @@
-# ECHO
 
-Player de música estilo Spotify. Catálogo pela Deezer, reprodução pelo player do YouTube.
-
-## Rodar no computador
-```
-# terminal 1
-cd server && npm install && node index.js
-# terminal 2
-cd client && npm install && npm run dev
-```
-Abra http://localhost:5173. Crie `server/.env` (veja `server/.env.example`) e, para o login, `client/.env` (veja `client/.env.example`).
-
-## Publicar no Render
-- Build: `npm --prefix client install --include=dev && npm --prefix client run build && npm --prefix server install`
-- Start: `node server/index.js`
-- Variáveis: `YT_KEY`, `ACCESS_CODE`, `NODE_VERSION=22`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
