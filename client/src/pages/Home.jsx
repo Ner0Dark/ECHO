@@ -4,6 +4,7 @@ import { get } from '../lib/api';
 import { usePlayer } from '../store/player';
 import { useLib } from '../store/library';
 import { useAuth } from '../store/auth';
+import { useProfile } from '../store/profile';
 import Card from '../components/Card.jsx';
 
 export default function Home() {
@@ -14,7 +15,9 @@ export default function Home() {
   const playTrack = usePlayer((s) => s.playTrack);
   const nav = useNavigate();
   const last = useLib((s) => s.recents[0]);
-  const first = useAuth((s) => s.user?.user_metadata?.full_name?.split(' ')[0]);
+  const fullName = useAuth((s) => s.user?.user_metadata?.full_name);
+  const pname = useProfile((s) => s.name);
+  const first = (pname || fullName || '').split(' ')[0];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 

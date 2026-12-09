@@ -1,15 +1,20 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { Play, Shuffle, Trash2, Camera, Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Play, Shuffle, Trash2, Camera, Heart, ListPlus } from 'lucide-react';
 import { useLib } from '../store/library';
 import { usePlayer } from '../store/player';
 import { fileToCover } from '../lib/image';
 import TrackRow from '../components/TrackRow.jsx';
+import AddSongs from '../components/AddSongs.jsx';
 
 export default function Playlist({ liked }) {
   const { id } = useParams();
   const nav = useNavigate();
   const lib = useLib();
   const playTrack = usePlayer((s) => s.playTrack);
+  const loc = useLocation();
+  const [adding, setAdding] = useState(!!loc.state?.add); // playlist nova já abre o painel de adicionar
+  useEffect(() => { setAdding(!!loc.state?.add); }, [id]);
   const pl = liked ? { id: 'liked', name: 'Músicas curtidas', tracks: lib.likes } : lib.playlists.find((p) => p.id === id);
   if (!pl) return <p className="text-zinc-400">Playlist não encontrada.</p>;
 
@@ -47,12 +52,15 @@ export default function Playlist({ liked }) {
       <div className="flex items-center gap-4 mb-6">
         <button onClick={() => play(false)} disabled={!pl.tracks.length} aria-label="Tocar" className="w-14 h-14 rounded-full bg-echo grid place-items-center hover:scale-105 active:scale-95 transition disabled:opacity-40"><Play size={26} fill="#fff" className="ml-0.5" /></button>
         <button onClick={() => play(true)} disabled={!pl.tracks.length} aria-label="Aleatório" title="Tocar aleatório" className="text-zinc-300 hover:text-white disabled:opacity-40 transition"><Shuffle size={26} /></button>
+        <button onClick={() => setAdding((v) => !v)} aria-expanded={adding} className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/10 transition"><ListPlus size={18} /> {liked ? 'Curtir músicas' : 'Adicionar músicas'}</button>
         {!liked && <button onClick={() => { lib.deletePlaylist(pl.id); nav('/'); }} aria-label="Excluir playlist" title="Excluir playlist" className="text-zinc-400 hover:text-red-400 transition"><Trash2 size={22} /></button>}
       </div>
 
+      {adding && <AddSongs pid={pl.id} liked={liked} tracks={pl.tracks} onClose={() => setAdding(false)} />}
+
       {pl.tracks.length ? pl.tracks.map((t, i) => (
         <TrackRow key={t.id} track={t} queue={pl.tracks} n={i + 1} onRemove={liked ? undefined : () => lib.removeFromPlaylist(pl.id, t.id)} />
-      )) : <p className="text-zinc-400">Vazia por enquanto. Use o + ao lado de qualquer música para adicionar aqui.</p>}
+      )) : <p className="text-zinc-400">Vazia por enquanto. Toque em “Adicionar músicas” para começar.</p>}
     </div>
   );
 }

@@ -17,7 +17,7 @@ export default function PlaylistModal() {
   const save = () => {
     const id = create(name.trim() || 'Minha playlist', cover, pending ? [pending] : []);
     done();
-    nav(`/playlist/${id}`);
+    nav(`/playlist/${id}`, { state: { add: !pending } });
   };
 
   return (

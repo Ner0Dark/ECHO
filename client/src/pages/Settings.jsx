@@ -1,7 +1,8 @@
-import { LogOut, RotateCcw, Check } from 'lucide-react';
+import { RotateCcw, Check } from 'lucide-react';
 import { useTheme, ACCENTS, BGS, RADII, FONTS } from '../store/theme';
-import { useAuth, signOut } from '../store/auth';
+import { useAuth } from '../store/auth';
 import AuthForm from '../components/AuthForm.jsx';
+import ProfileCard from '../components/ProfileCard.jsx';
 import { supabase } from '../lib/supabase';
 
 const Section = ({ title, hint, children }) => (
@@ -16,7 +17,6 @@ const opt = (on) => `rounded-xl border px-4 py-3 text-left transition ${on ? 'bo
 export default function Settings() {
   const t = useTheme();
   const user = useAuth((s) => s.user);
-  const meta = user?.user_metadata || {};
 
   return (
     <div className="max-w-3xl">
@@ -26,15 +26,7 @@ export default function Settings() {
         {!supabase ? (
           <p className="text-zinc-400">O login ainda não foi configurado neste site.</p>
         ) : user ? (
-          <div className="flex items-center gap-4 rounded-xl bg-raise p-4">
-            {meta.avatar_url ? <img src={meta.avatar_url} alt="" referrerPolicy="no-referrer" className="w-14 h-14 rounded-full" /> : <span className="w-14 h-14 rounded-full bg-echo grid place-items-center text-xl font-bold">{(meta.full_name || user.email || '?')[0].toUpperCase()}</span>}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold truncate">{meta.full_name || user.email.split('@')[0]}</p>
-              <p className="text-sm text-zinc-400 truncate">{user.email}</p>
-              <p className="text-xs text-echo-soft mt-1">Playlists, curtidas e visual sincronizados</p>
-            </div>
-            <button onClick={signOut} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 transition"><LogOut size={16} /> Sair</button>
-          </div>
+          <ProfileCard user={user} />
         ) : (
           <AuthForm />
         )}
