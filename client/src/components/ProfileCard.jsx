@@ -5,12 +5,23 @@ import { useUI } from '../store/ui';
 import { useAuth, signOut, syncNow } from '../store/auth';
 import { fileToCover } from '../lib/image';
 
+// Traduz o erro do Supabase para algo que dá para resolver
+const explain = (m = '') => {
+  const t = m.toLowerCase();
+  if (t.includes('schema cache') || t.includes('does not exist') || t.includes('relation')) return 'A tabela user_data não existe neste projeto do Supabase. Rode o SQL no SQL Editor.';
+  if (t.includes('row-level security') || t.includes('policy')) return 'Faltam as regras (policies) da tabela user_data. Rode o SQL no SQL Editor.';
+  if (t.includes('api key') || t.includes('apikey') || t.includes('jwt')) return 'A chave do Supabase no site está incorreta ou é de outro projeto.';
+  if (t.includes('failed to fetch') || t.includes('network')) return 'Sem conexão com o Supabase. Confira a internet e a VITE_SUPABASE_URL.';
+  return m;
+};
+
 const btn = 'flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 transition cursor-pointer';
 
 export default function ProfileCard({ user }) {
   const p = useProfile();
   const showToast = useUI((s) => s.showToast);
   const sync = useAuth((s) => s.sync);
+  const syncError = useAuth((s) => s.syncError);
   const meta = user.user_metadata || {};
 
   const onFile = async (e) => {
@@ -45,7 +56,7 @@ export default function ProfileCard({ user }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" role="status">
         {sync === 'error' ? (
           <>
-            <span className="text-red-400">Não foi possível salvar na nuvem. Confira se a tabela user_data existe no Supabase.</span>
+            <span className="text-red-400">Não foi possível salvar na nuvem.{syncError ? ` ${explain(syncError)}` : ''}</span>
             <button onClick={syncNow} className="underline hover:text-white transition">Tentar de novo</button>
           </>
         ) : (

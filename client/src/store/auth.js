@@ -5,7 +5,7 @@ import { useLib } from './library';
 import { useTheme } from './theme';
 import { useProfile } from './profile';
 
-export const useAuth = create(() => ({ user: null, ready: false, sync: 'idle', syncedAt: null })); // sync: idle | saving | saved | error
+export const useAuth = create(() => ({ user: null, ready: false, sync: 'idle', syncedAt: null, syncError: null })); // sync: idle | saving | saved | error
 
 const snapshot = () => {
   const l = useLib.getState();
@@ -54,11 +54,11 @@ async function syncCycle(user) {
       const { error } = await supabase.from('user_data').upsert({ user_id: user.id, data: merged, updated_at: new Date().toISOString() });
       if (error) throw error;
     }
-    useAuth.setState({ sync: 'saved', syncedAt: Date.now() });
+    useAuth.setState({ sync: 'saved', syncedAt: Date.now(), syncError: null });
     return { error: null };
   } catch (e) {
     console.error('sync:', e?.message || e);
-    useAuth.setState({ sync: 'error' });
+    useAuth.setState({ sync: 'error', syncError: e?.message || String(e) });
     return { error: e };
   } finally {
     syncing = false;
