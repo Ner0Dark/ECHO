@@ -2,7 +2,7 @@ import { Camera, LogOut, Trash2 } from 'lucide-react';
 import Avatar from './Avatar.jsx';
 import { useProfile } from '../store/profile';
 import { useUI } from '../store/ui';
-import { signOut } from '../store/auth';
+import { useAuth, signOut, syncNow } from '../store/auth';
 import { fileToCover } from '../lib/image';
 
 const btn = 'flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 transition cursor-pointer';
@@ -10,6 +10,7 @@ const btn = 'flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm 
 export default function ProfileCard({ user }) {
   const p = useProfile();
   const showToast = useUI((s) => s.showToast);
+  const sync = useAuth((s) => s.sync);
   const meta = user.user_metadata || {};
 
   const onFile = async (e) => {
@@ -41,7 +42,19 @@ export default function ProfileCard({ user }) {
         {p.avatar && <button onClick={() => p.update({ avatar: null })} className={btn}><Trash2 size={16} /> Remover foto</button>}
         <button onClick={signOut} className={btn}><LogOut size={16} /> Sair</button>
       </div>
-      <p className="text-xs text-echo-soft">Foto, nome, playlists, curtidas e visual sincronizados na sua conta.</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" role="status">
+        {sync === 'error' ? (
+          <>
+            <span className="text-red-400">Não foi possível salvar na nuvem. Confira se a tabela user_data existe no Supabase.</span>
+            <button onClick={syncNow} className="underline hover:text-white transition">Tentar de novo</button>
+          </>
+        ) : (
+          <>
+            <span className="text-echo-soft">{sync === 'saving' ? 'Sincronizando…' : sync === 'saved' ? 'Tudo sincronizado com a sua conta ✓' : 'Foto, nome, playlists, curtidas e visual ficam na sua conta.'}</span>
+            <button onClick={syncNow} className="underline text-zinc-400 hover:text-white transition">Sincronizar agora</button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

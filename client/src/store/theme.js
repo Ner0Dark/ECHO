@@ -42,8 +42,9 @@ export function applyTheme(t) {
 
 export const useTheme = create(persist((set) => ({
   ...DEFAULT,
-  update: (patch) => set(patch),
-  reset: () => set({ ...DEFAULT }),
+  updatedAt: 0,
+  update: (patch) => set({ ...patch, updatedAt: Date.now() }),
+  reset: () => set({ ...DEFAULT, updatedAt: Date.now() }),
 }), { name: 'echo-theme' }));
 
 export function initTheme() {
