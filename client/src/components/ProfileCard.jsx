@@ -8,6 +8,7 @@ import { fileToCover } from '../lib/image';
 // Traduz o erro do Supabase para algo que dá para resolver
 const explain = (m = '') => {
   const t = m.toLowerCase();
+  if (t.includes('permission denied')) return 'A tabela user_data precisa ser liberada para a API. Rode o comando GRANT no SQL Editor do Supabase.';
   if (t.includes('schema cache') || t.includes('does not exist') || t.includes('relation')) return 'A tabela user_data não existe neste projeto do Supabase. Rode o SQL no SQL Editor.';
   if (t.includes('row-level security') || t.includes('policy')) return 'Faltam as regras (policies) da tabela user_data. Rode o SQL no SQL Editor.';
   if (t.includes('api key') || t.includes('apikey') || t.includes('jwt')) return 'A chave do Supabase no site está incorreta ou é de outro projeto.';
