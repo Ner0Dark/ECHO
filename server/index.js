@@ -47,6 +47,11 @@ const deezer = async (p) => {
   return j;
 };
 const none = () => ({ data: [] });
+// O YouTube Music usa, para as faixas de álbum, canais automáticos chamados "Artista - Topic" (áudio limpo, sem vinheta).
+const pickVideo = (items = [], kind) => {
+  if (kind === 'audio') return (items.find((i) => /- topic$/i.test(i.snippet?.channelTitle || '')) || items[0])?.id?.videoId ?? null;
+  return items[0]?.id?.videoId ?? null;
+};
 const num = (v) => (/^\d{1,12}$/.test(String(v)) ? String(v) : null);
 // Garante que um erro numa rota vire resposta JSON, e não derrube o servidor
 const h = (fn) => (req, res) => fn(req, res).catch((e) => { console.error(e.message); res.status(502).json({ error: 'Falha ao consultar o catálogo' }); });
@@ -166,6 +171,48 @@ app.post('/api/downloader/download', express.json({ limit: '16kb' }), async (req
 });
 
 // ---------- Rotas ----------
+// ---------- Busca no YouTube (segunda fonte, para o que a Deezer não tem) ----------
+const isoSeconds = (d = '') => { const m = d.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
+const decode = (s = '') => s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+// Transforma um vídeo do YouTube em uma "faixa" no mesmo formato da Deezer. O videoId já vem junto: tocar não gasta outra busca.
+function toTrack(item, duration) {
+  const sn = item.snippet || {};
+  const channel = decode(sn.channelTitle || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim();
+  let title = decode(sn.title || '');
+  let artist = channel;
+  const m = title.match(/^(.{1,60}?)\s[-–]\s(.+)$/); // "Artista - Música"
+  if (m && !/topic$/i.test(sn.channelTitle || '')) { artist = m[1].trim(); title = m[2]; }
+  title = title.replace(/\s*[(\[][^)\]]*(official|video|audio|lyrics?|letra|clipe|hd|4k|visuali[sz]er)[^)\]]*[)\]]/gi, '').trim() || decode(sn.title || '');
+  const th = sn.thumbnails || {};
+  const img = (k) => th[k]?.url;
+  return {
+    id: `yt:${item.id.videoId}`, videoId: item.id.videoId, title, duration,
+    artist: { id: null, name: artist },
+    album: { title: 'YouTube', cover_small: img('default'), cover_medium: img('medium'), cover_big: img('high'), cover_xl: img('maxres') || img('high') },
+  };
+}
+app.get('/api/yt-search', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  if (!q) return res.status(400).json({ error: 'Busca vazia' });
+  try {
+    const data = await cached(`yts:${q.toLowerCase()}`, async () => {
+      const base = 'https://www.googleapis.com/youtube/v3';
+      const j = await (await fetch(`${base}/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=15&q=${encodeURIComponent(q)}&key=${process.env.YT_KEY}`, { signal: AbortSignal.timeout(8000) })).json();
+      if (j.error) { const e = new Error(j.error.message); e.quota = j.error.errors?.[0]?.reason === 'quotaExceeded'; throw e; }
+      const items = (j.items || []).filter((i) => i.id?.videoId);
+      const ids = items.map((i) => i.id.videoId).join(',');
+      const det = ids ? await (await fetch(`${base}/videos?part=contentDetails&id=${ids}&key=${process.env.YT_KEY}`, { signal: AbortSignal.timeout(8000) })).json().catch(() => ({})) : {};
+      const dur = Object.fromEntries((det.items || []).map((v) => [v.id, isoSeconds(v.contentDetails?.duration)]));
+      // tira vídeos muito curtos ou longos demais (shorts, mixes, álbuns completos)
+      return items.map((i) => toTrack(i, dur[i.id.videoId] || 0)).filter((t) => t.duration === 0 || (t.duration >= 45 && t.duration <= 900));
+    });
+    res.json({ data: data || [] });
+  } catch (e) {
+    console.error('yt-search:', e.message);
+    res.status(e.quota ? 429 : 502).json({ error: e.quota ? 'Limite diário do YouTube atingido. Volte amanhã.' : 'Falha ao buscar no YouTube' });
+  }
+});
+
 app.get('/api/chart', h(async (_, res) => res.json(await cached('chart', () => deezer('/chart')))));
 
 app.get('/api/search', h(async (req, res) => {
@@ -206,17 +253,17 @@ app.get('/api/resolve', h(async (req, res) => {
   const artist = String(req.query.artist || '').slice(0, 200);
   const kind = req.query.kind === 'audio' ? 'audio' : 'clip';
   if (!title || !artist) return res.status(400).json({ error: 'Faixa inválida' });
-  const key = crypto.createHash('sha1').update(`${kind}:${artist}-${title}`).digest('hex');
+  const key = crypto.createHash('sha1').update(`${kind}${kind === 'audio' ? ':v2' : ''}:${artist}-${title}`).digest('hex'); // v2: escolha nova no modo só faixa
   let videoId = cget(key) ?? (await dbGet(key));
   if (!videoId) {
-    const q = encodeURIComponent(`${artist} ${title} ${kind === 'audio' ? 'official audio' : 'official video'}`);
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=1&q=${q}&key=${process.env.YT_KEY}`;
+    const q = encodeURIComponent(`${artist} ${title} ${kind === 'audio' ? 'topic' : 'official video'}`);
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=5&q=${q}&key=${process.env.YT_KEY}`;
     const j = await (await fetch(url, { signal: AbortSignal.timeout(8000) })).json();
     if (j.error) {
       console.error('YouTube:', j.error.message);
       return res.status(502).json({ error: j.error.errors?.[0]?.reason === 'quotaExceeded' ? 'Limite diário do YouTube atingido. Volte amanhã.' : 'Falha ao buscar o vídeo no YouTube' });
     }
-    videoId = j.items?.[0]?.id?.videoId ?? null;
+    videoId = pickVideo(j.items, kind);
     if (videoId) dbSet(key, videoId);
   }
   if (videoId) cset(key, videoId, 7 * 24 * HOUR);

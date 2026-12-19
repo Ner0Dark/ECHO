@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 export const slim = (t) => {
   const a = t.album || {};
   return {
-    id: t.id, title: t.title, duration: t.duration,
+    id: t.id, title: t.title, duration: t.duration, videoId: t.videoId, // videoId: faixas achadas no YouTube já sabem qual vídeo tocar
     artist: { id: t.artist?.id, name: t.artist?.name || '' },
     album: { title: a.title || '', cover_small: a.cover_small, cover_medium: a.cover_medium, cover_big: a.cover_big, cover_xl: a.cover_xl },
   };

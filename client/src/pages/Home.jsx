@@ -26,7 +26,7 @@ export default function Home() {
     get('/api/genres').then((r) => setGenres(r.data || [])).catch(() => {});
   }, []);
   useEffect(() => {
-    if (last) get(`/api/radio?artist=${last.artist.id}`).then((r) => setRecs((r.data || []).slice(0, 10))).catch(() => {});
+    if (last?.artist?.id) get(`/api/radio?artist=${last.artist.id}`).then((r) => setRecs((r.data || []).slice(0, 10))).catch(() => {});
   }, [last?.artist.id]);
 
   if (error) return <p className="text-zinc-400">Não foi possível conectar ao servidor. Rode <code>node index.js</code> na pasta server.</p>;

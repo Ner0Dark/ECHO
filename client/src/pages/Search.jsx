@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { get } from '../lib/api';
+import { Youtube } from 'lucide-react';
+import { get, apiFetch } from '../lib/api';
 import TrackRow from '../components/TrackRow.jsx';
 
 export default function Search() {
@@ -9,10 +10,12 @@ export default function Search() {
   const [q, setQ] = useState(fromUrl);
   const [tracks, setTracks] = useState([]);
   const [state, setState] = useState('idle'); // idle | loading | done | error
+  const [yt, setYt] = useState({ state: 'idle', tracks: [], msg: '' }); // idle | loading | done | error
 
   useEffect(() => { setQ(fromUrl); }, [fromUrl]);
 
   useEffect(() => {
+    setYt({ state: 'idle', tracks: [], msg: '' });
     if (!q.trim()) { setTracks([]); setState('idle'); return; }
     setState('loading');
     let live = true;
@@ -24,6 +27,19 @@ export default function Search() {
     return () => { live = false; clearTimeout(t); };
   }, [q]);
 
+  // Só busca no YouTube quando a pessoa pede: cada busca gasta uma das 100 do dia
+  const searchYoutube = async () => {
+    setYt({ state: 'loading', tracks: [], msg: '' });
+    try {
+      const r = await apiFetch(`/api/yt-search?q=${encodeURIComponent(q.trim())}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Falha ao buscar no YouTube');
+      setYt({ state: 'done', tracks: j.data || [], msg: '' });
+    } catch (e) {
+      setYt({ state: 'error', tracks: [], msg: e.message });
+    }
+  };
+
   return (
     <div>
       <input
@@ -34,8 +50,28 @@ export default function Search() {
       {state === 'idle' && <p className="text-zinc-400">Busque por músicas, artistas ou álbuns.</p>}
       {state === 'loading' && Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 mb-2 rounded-md bg-raise animate-pulse" />)}
       {state === 'error' && <p className="text-zinc-400">Não foi possível buscar agora. Tente de novo em instantes.</p>}
-      {state === 'done' && !tracks.length && <p className="text-zinc-400">Nada encontrado para “{q}”.</p>}
+      {state === 'done' && !tracks.length && <p className="text-zinc-400">Nada encontrado para “{q}” no catálogo principal.</p>}
       {state === 'done' && tracks.map((t, i) => <TrackRow key={t.id} track={t} queue={tracks} n={i + 1} />)}
+
+      {state === 'done' && (
+        <section className="mt-8">
+          {yt.state === 'idle' && (
+            <button onClick={searchYoutube} className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 font-semibold hover:bg-white/10 active:scale-95 transition">
+              <Youtube size={18} /> {tracks.length ? 'Não achou? Buscar no YouTube' : 'Buscar no YouTube'}
+            </button>
+          )}
+          {yt.state === 'loading' && <p className="text-zinc-400">Buscando no YouTube…</p>}
+          {yt.state === 'error' && <p className="text-zinc-400">{yt.msg}</p>}
+          {yt.state === 'done' && (
+            <>
+              <h2 className="text-xl font-bold mb-2">Do YouTube</h2>
+              {!yt.tracks.length && <p className="text-zinc-400">Nada encontrado no YouTube também.</p>}
+              {yt.tracks.map((t, i) => <TrackRow key={t.id} track={t} queue={yt.tracks} n={i + 1} />)}
+              {!!yt.tracks.length && <p className="mt-3 text-xs text-zinc-500">Nomes e capas vêm do próprio vídeo e podem não ser exatos. Estas faixas não têm rádio automática.</p>}
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }

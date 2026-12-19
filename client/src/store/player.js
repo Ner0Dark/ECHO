@@ -13,7 +13,7 @@ export const usePlayer = create((set, get) => ({
   fetchSimilar: async () => {
     const { queue, index } = get();
     const t = queue[index];
-    if (!t) return [];
+    if (!t?.artist?.id) return []; // faixas do YouTube não têm artista na Deezer: sem rádio automática
     try {
       const r = await api(`/api/radio?artist=${t.artist.id}`);
       const ids = new Set(queue.map((x) => x.id));

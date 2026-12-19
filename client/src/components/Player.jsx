@@ -95,6 +95,11 @@ export default function Player() {
   loadRef.current = (kind) => {
     const t = usePlayer.getState().current();
     if (!t || !yt.current?.loadVideoById) return;
+    if (t.videoId) { // faixa vinda da busca no YouTube: toca direto, sem gastar outra busca
+      setError(""); setQuality(""); ++reqId.current;
+      yt.current.loadVideoById(t.videoId);
+      return;
+    }
     setError(""); setQuality("");
     const req = ++reqId.current; // ignora respostas antigas se a pessoa pular rápido
     apiFetch(`/api/resolve?title=${encodeURIComponent(t.title)}&artist=${encodeURIComponent(t.artist.name)}&kind=${kind}`)
@@ -122,7 +127,7 @@ export default function Player() {
           onReady: () => setReady(true),
           onPlaybackQualityChange: (e) => setQuality(e.data),
           onError: () => {
-            if (sourceRef.current === "clip" && !fellBack.current) { fellBack.current = true; loadRef.current("audio"); }
+            if (sourceRef.current === "clip" && !fellBack.current && !usePlayer.getState().current()?.videoId) { fellBack.current = true; loadRef.current("audio"); }
             else setError("O YouTube bloqueou este vídeo. Tente outra faixa.");
           },
           onStateChange: (e) => {
@@ -235,7 +240,7 @@ export default function Player() {
     <>
       {track && !sheet && (
         <div onClick={() => setSheet(true)} className="md:hidden fixed inset-x-2 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 overflow-hidden rounded-xl bg-raise/95 backdrop-blur p-2 shadow-xl">
-          <img src={track.album.cover_small} alt="" className="w-11 h-11 rounded-md shrink-0" />
+          <img src={track.album.cover_small} alt="" className="w-11 h-11 rounded-md shrink-0 object-cover" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold truncate text-sm">{track.title}</p>
             <p className="text-xs text-zinc-400 truncate">{error || track.artist.name}</p>
@@ -325,7 +330,7 @@ export default function Player() {
         <div className="flex items-center gap-3 min-w-0">
           {track && (
             <>
-              <img key={track.id} src={track.album.cover_small} alt="" className="w-14 h-14 rounded-md shrink-0 shadow-lg" />
+              <img key={track.id} src={track.album.cover_small} alt="" className="w-14 h-14 rounded-md shrink-0 shadow-lg object-cover" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="font-semibold truncate">{track.title}</p>
