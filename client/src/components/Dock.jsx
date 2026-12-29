@@ -1,3 +1,4 @@
+import YouTubeApps from './YouTubeApps.jsx';
 import { capabilities } from '../lib/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, SkipBack, SkipForward, ExternalLink } from 'lucide-react';
@@ -78,6 +79,7 @@ export default function Dock() {
       <a target="_blank" rel="noreferrer" href={catalog ? 'https://www.deezer.com/track/' + track.id : track.external} className="flex items-center gap-2 text-sm">Abrir no {source.name}<ExternalLink size={14}/></a>
       <button aria-label="Fechar player" onClick={close}><X size={18}/></button>
     </div>
+    {source.playlistId && <YouTubeApps playlistId={source.playlistId} pause={close}/>}
     {catalog && <p className="text-xs mb-2 text-zinc-300">Prévia do catálogo · {track.title}</p>}
     <iframe key={source.src} title={source.name} src={source.src} width="100%" height={source.height}
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>

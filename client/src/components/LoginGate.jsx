@@ -1,3 +1,4 @@
+import YouTubeApps from './YouTubeApps.jsx';
 import { useState } from 'react';
 import { sourceFor } from '../lib/sources';
 
@@ -16,6 +17,7 @@ function QuickVideo() {
       </div>
       {link && !valid && <p className="text-sm text-rose-200">Cole um link completo do YouTube ou YouTube Music.</p>}
     </form>
+    {valid && <YouTubeApps videoId={source.videoId} playlistId={source.playlistId} pause={() => show(null)}/>}
     {video && <>
       <iframe title="YouTube" className="w-full aspect-video min-h-[200px] rounded-xl" src={video.src + '&autoplay=1'}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>

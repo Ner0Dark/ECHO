@@ -1,3 +1,4 @@
+import YouTubeApps from './YouTubeApps.jsx';
 import { useEffect, useRef, useState } from "react";
 import {
   Play, Pause, SkipBack, SkipForward, Volume1, Volume2, VolumeX, Maximize2, Minimize2, Bluetooth,
@@ -44,6 +45,7 @@ export default function Player() {
   const loadRef = useRef(null);
   const sourceRef = useRef("clip");
   const reqId = useRef(0);
+  const [resolved, setResolved] = useState(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [fs, setFs] = useState(false);
@@ -108,6 +110,7 @@ export default function Player() {
         if (req !== reqId.current) return;
         if (d.error) throw new Error(d.error);
         if (!d.videoId) throw new Error("Nenhum vídeo encontrado para esta faixa");
+        setResolved({ track: t.id, videoId: d.videoId });
         yt.current.loadVideoById(d.videoId);
       })
       .catch((e) => {
@@ -244,7 +247,7 @@ export default function Player() {
   const side = (on) => `transition hover:scale-110 ${on ? "text-echo" : "text-zinc-400 hover:text-white"}`;
 
   const place = isMobile
-    ? sheet ? `left-4 right-4 top-16 z-[70] aspect-video` : "right-2 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-20 w-[min(90vw,356px)] h-[200px]"
+    ? sheet ? `left-4 right-4 top-16 z-[70] aspect-video min-h-[200px]` : "right-2 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-20 w-[min(90vw,356px)] h-[200px]"
     : `right-4 bottom-28 z-20 w-[356px] h-[200px] ${track ? "" : "opacity-0 pointer-events-none"}`;
   const pct = s.duration ? (s.progress / s.duration) * 100 : 0;
 
@@ -263,6 +266,8 @@ export default function Player() {
     </div>
   );
 
+  const videoId = track?.videoId || (resolved && resolved.track === track?.id ? resolved.videoId : null);
+  const apps = <YouTubeApps videoId={videoId} seconds={s.progress} pause={() => yt.current?.pauseVideo?.()} />;
   const mobileUI = (
     <>
       {track && !sheet && (
@@ -280,14 +285,14 @@ export default function Player() {
         </div>
       )}
       {sheet && track && (
-        <div className="md:hidden fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-gradient-to-b from-[var(--tint)] to-ink pb-[env(safe-area-inset-bottom)]">
+        <div className="md:hidden fixed inset-0 z-[60] flex flex-col overflow-hidden bg-gradient-to-b from-[var(--tint)] to-ink pb-[env(safe-area-inset-bottom)]">
           <div className="flex items-center justify-between h-16 px-4 shrink-0">
             <button onClick={() => setSheet(false)} aria-label="Fechar"><ChevronDown size={30} /></button>
             <p className="text-sm font-semibold">Tocando agora</p>
             <span className="w-7" />
           </div>
-          <div className={`mx-4 shrink-0 aspect-video`} />
-          <div className="px-6 pt-5 space-y-5">
+          <div className={`mx-4 shrink-0 aspect-video min-h-[200px]`} />
+          <div className="px-4 pt-4 pb-8 space-y-4 overflow-y-auto min-h-0">
             <div>
               <p className="text-2xl font-bold">{track.title}</p>
               <p className="text-zinc-300">{track.artist.name}</p>
@@ -299,6 +304,7 @@ export default function Player() {
               <span className="w-10">{fmt(s.duration)}</span>
             </div>
             <div className="flex justify-center">{Transport({ big: true })}</div>
+            {apps}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Versão do álbum"]]} />
               <button onClick={() => s.setAutoplay(!s.autoplay)} aria-pressed={s.autoplay} aria-label="Rádio automática" className={`p-2 rounded-full bg-raise ${s.autoplay ? "text-echo" : "text-zinc-400"}`}><Sparkles size={18} /></button>
@@ -345,6 +351,8 @@ export default function Player() {
         )}
       </div>
 
+      {!isMobile && /Android/i.test(navigator.userAgent) && videoId && !fs &&
+        <div className="fixed bottom-[320px] right-4 w-[356px] z-20 bg-panel rounded-xl max-h-[40dvh] overflow-y-auto">{apps}</div>}
       {!isMobile && (
       <footer className="relative z-30 col-span-full grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] items-center px-2">
         <div className="flex items-center gap-3 min-w-0">

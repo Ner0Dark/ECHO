@@ -38,7 +38,7 @@ export default function TrackRow({ track, queue, n, onRemove }) {
 
   return (
     <div className="group relative grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-2 px-1 sm:px-3 py-2 rounded-md hover:bg-raise">
-      <span className={`text-center ${active ? 'text-echo' : 'text-zinc-500'}`}>{track.videoId ? <Play size={16} fill="currentColor"/> : n}</span>
+      <button aria-label={"Reproduzir " + track.title} onClick={() => playTrack(track, queue)} className={`text-center ${active ? 'text-echo' : 'text-zinc-500'}`}>{track.videoId ? <Play size={16} fill="currentColor"/> : n}</button>
       <button aria-label={"Tocar " + track.title + " · " + track.artist.name} onClick={() => playTrack(track, queue)} className="flex items-center gap-3 min-w-0 text-left">
         <img src={track.album?.cover_small} alt="" className="w-11 h-11 rounded shrink-0 object-cover" />
         <span className="min-w-0">

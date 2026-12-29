@@ -16,7 +16,7 @@ export function sourceFor(input) {
     const id = host === 'youtu.be' ? path.slice(1) : path === '/watch' ? u.searchParams.get('v') : path.match(/^\/(?:shorts|embed|live)\/([^/]+)$/)?.[1];
     if (/^[\w-]{11}$/.test(id || '')) return { name: 'YouTube', videoId: id, src: 'https://www.youtube.com/embed/' + id + '?playsinline=1', height: 225 };
     const list = u.searchParams.get('list');
-    if (path === '/playlist' && /^[\w-]{10,90}$/.test(list || '')) return { name: 'YouTube', src: 'https://www.youtube.com/embed/videoseries?list=' + list, height: 225 };
+    if (path === '/playlist' && /^[\w-]{10,90}$/.test(list || '')) return { name: 'YouTube', playlistId: list, src: 'https://www.youtube.com/embed/videoseries?list=' + list, height: 225 };
   }
   return null;
 }
