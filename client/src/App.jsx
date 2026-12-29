@@ -1,3 +1,5 @@
+import { OfflineProvider } from './components/Offline.jsx';
+import { useAuth } from './store/auth';
 import { Routes, Route } from 'react-router-dom';
 import Sidebar from './components/Sidebar.jsx';
 import Player from './components/Dock.jsx';
@@ -13,7 +15,9 @@ import Downloader from './pages/Downloader.jsx';
 import Toast from './components/Toast.jsx';
 
 export default function App() {
+  const owner = useAuth(s => s.user?.id || "device");
   return (
+    <OfflineProvider key={owner} owner={owner}>
     <div className="h-dvh grid grid-rows-[minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_auto] grid-cols-1 md:grid-cols-[clamp(230px,21vw,288px)_minmax(0,1fr)] md:gap-2 md:p-2">
       <Sidebar />
       <main className="min-w-0 bg-gradient-to-b from-[var(--tint)] via-panel to-panel md:rounded-xl overflow-y-auto p-4 pb-44 md:p-6">
@@ -34,5 +38,6 @@ export default function App() {
       <PlaylistModal />
       <Toast />
     </div>
+    </OfflineProvider>
   );
 }

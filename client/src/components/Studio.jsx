@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Link2, Headphones, ArrowRight, FolderOpen, Download, Trash2, Play, Disc3, Search } from 'lucide-react';
-import { createStore, entries, setMany, del } from 'idb-keyval';
+import { useOffline, FolderControls } from './Offline.jsx';
 import { downloadZip } from 'client-zip';
-import { useAuth } from '../store/auth';
+
 import { usePlayer } from '../store/player';
 import { sourceFor, playable } from '../lib/sources';
 
@@ -39,23 +39,18 @@ export function Studio() {
       <div className="services"><span>YouTube</span><span>Spotify</span><span>SoundCloud</span></div>
     </div>
     <div className="relative flex flex-wrap gap-3 mt-6">
-      <Link className="pill primary" to="/downloader"><FolderOpen size={18}/> Meus arquivos</Link>
+      <Link className="pill primary" to="/downloader"><FolderOpen size={18}/> Biblioteca offline</Link>
       <Link className="pill" to="/search"><Search size={17}/> Buscar no YouTube</Link>
     </div>
   </section>;
 }
 
-const localTrack = ([id, file]) => ({ id, file, title: file.name.replace(/\.[^.]+$/, '') });
 export function Files() {
-  const owner = useAuth(s => s.user?.id || 'device');
-  const [db] = useState(() => createStore('echo-audio-' + owner, 'files'));
-  const [tracks, setTracks] = useState([]);
+  const { tracks, add, removeFile } = useOffline();
   const [error, warn] = useState('');
   const [busy, setBusy] = useState(false);
   const play = usePlayer(s => s.playTrack);
   const active = usePlayer(s => s.current()?.id);
-  const refresh = async () => setTracks((await entries(db)).map(localTrack));
-  useEffect(() => { entries(db).then(rows => setTracks(rows.map(localTrack))).catch(() => warn('Armazenamento indisponível neste navegador.')); }, [db]);
   async function run(action) {
     setBusy(true); warn('');
     try { await action(); }
@@ -67,19 +62,18 @@ export function Files() {
     e.target.value = '';
     if (!files.length) return warn('Selecione um arquivo de áudio válido.');
     run(async () => {
-      await setMany(files.map(f => ['local:' + JSON.stringify([f.name, f.size, f.lastModified]), f]), db);
-      await refresh();
+      await add(files);
     });
   }
   function remove(track) {
     if (!confirm('Remover a cópia de “' + track.title + '” do Echo neste aparelho?')) return;
     run(async () => {
-      await del(track.id, db);
+      await removeFile(track.id);
       const s = usePlayer.getState();
       const queue = s.queue.filter(t => t.id !== track.id);
       if (s.current()?.id === track.id) usePlayer.setState({ queue: [], index: 0, playing: false });
       else usePlayer.setState({ queue, index: Math.max(0,queue.indexOf(s.current())) });
-      await refresh();
+
     });
   }
   function exportAll() {
@@ -92,12 +86,13 @@ export function Files() {
   }
   return <section className="files space-y-4">
     <p className="eyebrow"><Disc3 size={18}/> NESTE APARELHO</p>
-    <h2 className="text-2xl font-bold">Meus arquivos</h2>
+    <h2 className="text-2xl font-bold">Biblioteca offline · {tracks.length}</h2>
     <p className="text-zinc-300 text-sm">Importe seus áudios para ouvir offline e controlar pela tela bloqueada. As cópias ficam só neste navegador e podem ser apagadas se você limpar os dados.</p>
     <div className="flex flex-wrap gap-2">
       <label className="pill primary cursor-pointer focus-within:ring"><FolderOpen size={18}/> Importar áudios<input className="sr-only" type="file" multiple accept="audio/*,.flac,.m4a,.opus" disabled={busy} onChange={importFiles}/></label>
       {!!tracks.length && <button className="pill" disabled={busy} onClick={exportAll}><Download size={17}/> Baixar tudo em ZIP</button>}
     </div>
+    <FolderControls/>
     {busy && <p role="status">Processando…</p>}{error && <p role="alert">{error}</p>}
     {tracks.map(t => <div key={t.id} className="flex items-center gap-3 border-t border-white/10 pt-3">
       <button className={'flex items-center gap-3 min-w-0 flex-1 ' + (active === t.id ? 'text-echo-soft' : '')} onClick={() => play(t, tracks)}><Play size={18} className="shrink-0"/><span className="truncate">{t.title}</span></button>

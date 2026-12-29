@@ -1,5 +1,5 @@
 // Cache apenas do aplicativo. Nunca armazena /api, sessões ou mídia externa.
-const version = 'echo-shell-v2';
+const version = 'echo-shell-v3';
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   const response = await fetch('/index.html', { cache: 'reload' });

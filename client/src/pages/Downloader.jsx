@@ -144,6 +144,10 @@ export default function Downloader() {
 
       <div className="bg-panel rounded-2xl p-5 space-y-3">
         <h3 className="font-bold">Fontes e integrações</h3>
+        <div className="flex justify-between gap-3 py-2 text-sm">
+          <a href="https://lucida.to/" target="_blank" rel="noopener noreferrer" className="text-echo-soft underline">Lucida ↗</a>
+          <span className="text-zinc-400 text-right">Site externo · abre em outra aba</span>
+        </div>
         {sources.map((source) => <div key={source.name} className="flex justify-between gap-3 py-2 border-b border-white/5 last:border-0">
           <span className="font-medium text-sm">{source.name}</span><span className="text-xs text-zinc-500 text-right">{source.note}</span>
         </div>)}
