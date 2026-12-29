@@ -32,6 +32,7 @@ export const usePlayer = create((set, get) => ({
     if (repeat === 'all') return set({ index: 0, playing: true });
     if (autoplay) {
       const more = await get().fetchSimilar();
+      if (get().queue !== queue || get().index !== index) return;
       if (more.length) return set((s) => ({ queue: [...s.queue, ...more], index: s.index + 1, playing: true }));
     }
     set({ playing: false });

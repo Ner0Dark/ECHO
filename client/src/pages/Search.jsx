@@ -1,10 +1,13 @@
+import { sourceFor } from '../lib/sources';
+import { usePlayer } from '../store/player';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Youtube } from 'lucide-react';
+import { SquarePlay as Youtube } from 'lucide-react';
 import { get, apiFetch } from '../lib/api';
 import TrackRow from '../components/TrackRow.jsx';
 
 export default function Search() {
+  const play = usePlayer(s => s.playTrack);
   const [params] = useSearchParams();
   const fromUrl = params.get('q') || '';
   const [q, setQ] = useState(fromUrl);
@@ -16,7 +19,7 @@ export default function Search() {
 
   useEffect(() => {
     setYt({ state: 'idle', tracks: [], msg: '' });
-    if (!q.trim()) { setTracks([]); setState('idle'); return; }
+    if (!q.trim() || /^https?:/i.test(q.trim())) { setTracks([]); setState('idle'); return; }
     setState('loading');
     let live = true;
     const t = setTimeout(() => {
@@ -40,20 +43,22 @@ export default function Search() {
     }
   };
 
+  const source = sourceFor(q);
   return (
     <div>
+      <h1 className="text-3xl mb-5 font-bold">Buscar</h1>
       <input
         autoFocus value={q} onChange={(e) => setQ(e.target.value)} type="search"
-        placeholder="O que você quer ouvir?" aria-label="Buscar músicas"
+        placeholder="Música, artista ou link" aria-label="Buscar músicas"
         className="w-full max-w-lg bg-raise rounded-full px-5 py-3 outline-none focus:ring-2 ring-echo mb-6"
       />
-      {state === 'idle' && <p className="text-zinc-400">Busque por músicas, artistas ou álbuns.</p>}
+      {/^https?:/i.test(q.trim()) ? (source ? <button className="pill primary" onClick={() => play({id: source.src, external:q.trim(), title:source.name})}>Abrir player do {source.name}</button> : <p>Confira o link público e use o endereço completo.</p>) : state === 'idle' && <p className="text-zinc-400">Cole um link público do YouTube, Spotify ou SoundCloud.</p>}
       {state === 'loading' && Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 mb-2 rounded-md bg-raise animate-pulse" />)}
       {state === 'error' && <p className="text-zinc-400">Não foi possível buscar agora. Tente de novo em instantes.</p>}
       {state === 'done' && !tracks.length && <p className="text-zinc-400">Nada encontrado para “{q}” no catálogo principal.</p>}
       {state === 'done' && tracks.map((t, i) => <TrackRow key={t.id} track={t} queue={tracks} n={i + 1} />)}
 
-      {state === 'done' && (
+      {(state === 'done' || state === 'error') && (
         <section className="mt-8">
           {yt.state === 'idle' && (
             <button onClick={searchYoutube} className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 font-semibold hover:bg-white/10 active:scale-95 transition">

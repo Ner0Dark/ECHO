@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Play, Pause, SkipBack, SkipForward, Volume1, Volume2, VolumeX, Maximize2, Minimize2, Bluetooth,
-  Video, Disc3, Clapperboard, Music, Settings, Shuffle, Repeat, Repeat1, Sparkles, Check, ChevronDown,
+  X, Clapperboard, Music, Settings, Shuffle, Repeat, Repeat1, Sparkles, Check, ChevronDown,
 } from "lucide-react";
 import { usePlayer } from "../store/player";
 import { useLib } from "../store/library";
@@ -57,7 +57,6 @@ export default function Player() {
     m.addEventListener("change", h);
     return () => m.removeEventListener("change", h);
   }, []);
-  const [mode, setMode] = useState(() => (localStorage.getItem("echo:mode") === "cover" ? "cover" : "video"));
   const [source, setSource] = useState(() => (localStorage.getItem("echo:source") === "audio" ? "audio" : "clip"));
   const s = usePlayer();
   const track = s.current();
@@ -122,7 +121,7 @@ export default function Player() {
       if (yt.current) return;
       yt.current = new window.YT.Player("yt-player", {
         width: "100%", height: "100%",
-        playerVars: { controls: 0, playsinline: 1, rel: 0, disablekb: 1, modestbranding: 1 },
+        playerVars: { controls: 1, playsinline: 1, rel: 0, disablekb: 1, modestbranding: 1 },
         events: {
           onReady: () => setReady(true),
           onPlaybackQualityChange: (e) => setQuality(e.data),
@@ -151,6 +150,13 @@ export default function Player() {
         document.body.appendChild(tag);
       }
     }
+    return () => {
+      ++reqId.current;
+      if (window.onYouTubeIframeAPIReady === create) delete window.onYouTubeIframeAPIReady;
+      yt.current?.destroy?.();
+      yt.current = null;
+      clearTimeout(hideTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -192,9 +198,13 @@ export default function Player() {
     navigator.mediaSession.setActionHandler("pause", () => yt.current?.pauseVideo());
     navigator.mediaSession.setActionHandler("previoustrack", () => st().prev());
     navigator.mediaSession.setActionHandler("nexttrack", () => st().next());
+    return () => {
+      navigator.mediaSession.metadata = null;
+      for (const action of ["play","pause","nexttrack","previoustrack"]) navigator.mediaSession.setActionHandler(action, null);
+    };
   }, [track?.id]);
 
-  const toggle = () => track && (s.playing ? yt.current.pauseVideo() : yt.current.playVideo());
+  const toggle = () => track && (s.playing ? yt.current?.pauseVideo?.() : yt.current?.playVideo?.());
   const seek = (v) => yt.current?.seekTo(v, true);
   const toggleMute = () => {
     if (s.volume > 0) { lastVol.current = s.volume; s.setVolume(0); } else s.setVolume(lastVol.current || 80);
@@ -211,14 +221,13 @@ export default function Player() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  const maxQuality = () => { pick("echo:mode", setMode)("video"); setPop(null); setTimeout(toggleFs, 50); };
+  const maxQuality = () => { setPop(null); setTimeout(toggleFs, 50); };
   const VolIcon = s.volume === 0 ? VolumeX : s.volume < 50 ? Volume1 : Volume2;
-  const isCover = mode === "cover";
   const side = (on) => `transition hover:scale-110 ${on ? "text-echo" : "text-zinc-400 hover:text-white"}`;
 
   const place = isMobile
-    ? sheet ? `left-4 right-4 top-16 z-[70] ${isCover ? "aspect-square" : "aspect-video"}` : "right-2 bottom-28 z-20 w-40 aspect-video opacity-0 pointer-events-none"
-    : `right-4 bottom-28 z-20 w-80 aspect-video ${track ? "" : "opacity-0 pointer-events-none"}`;
+    ? sheet ? `left-4 right-4 top-16 z-[70] aspect-video` : "right-2 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-20 w-[min(90vw,356px)] h-[200px]"
+    : `right-4 bottom-28 z-20 w-[356px] h-[200px] ${track ? "" : "opacity-0 pointer-events-none"}`;
   const pct = s.duration ? (s.progress / s.duration) * 100 : 0;
 
   const Transport = ({ big }) => (
@@ -259,7 +268,7 @@ export default function Player() {
             <p className="text-sm font-semibold">Tocando agora</p>
             <span className="w-7" />
           </div>
-          <div className={`mx-4 shrink-0 ${isCover ? "aspect-square" : "aspect-video"}`} />
+          <div className={`mx-4 shrink-0 aspect-video`} />
           <div className="px-6 pt-5 space-y-5">
             <div>
               <p className="text-2xl font-bold">{track.title}</p>
@@ -273,8 +282,7 @@ export default function Player() {
             </div>
             <div className="flex justify-center">{Transport({ big: true })}</div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Seg label="Exibição" value={mode} onChange={pick("echo:mode", setMode)} options={[["cover", Disc3, "Mostrar a capa"], ["video", Video, "Mostrar o vídeo"]]} />
-              <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Só a faixa (sem clipe)"]]} />
+              <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Versão do álbum"]]} />
               <button onClick={() => s.setAutoplay(!s.autoplay)} aria-pressed={s.autoplay} aria-label="Rádio automática" className={`p-2 rounded-full bg-raise ${s.autoplay ? "text-echo" : "text-zinc-400"}`}><Sparkles size={18} /></button>
               <button onClick={toggleFs} aria-label="Tela cheia" className="p-2 rounded-full bg-raise text-zinc-300"><Maximize2 size={18} /></button>
             </div>
@@ -295,14 +303,8 @@ export default function Player() {
     <>
       <div id="video-box" ref={box} onMouseMove={fs ? wake : undefined}
         className={`group fixed ${place} rounded-xl overflow-hidden bg-black shadow-2xl transition-opacity duration-300 ${fs && !ctl ? "cursor-none" : ""}`}>
-        <div className={`absolute left-0 top-0 ${isCover ? "opacity-0" : ""}`} style={wrapStyle}><div id="yt-player" /></div>
-        {isCover && track && (
-          <div className="absolute inset-0 grid place-items-center overflow-hidden bg-black">
-            <img src={track.album.cover_xl} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-50 scale-110" />
-            <img src={track.album.cover_xl} alt={track.album.title} className={`relative aspect-square rounded-lg object-cover shadow-2xl ${fs ? "h-[68%]" : "h-[86%]"}`} />
-          </div>
-        )}
-        <div className="absolute inset-0" onClick={toggle} />
+        <div className="absolute left-0 top-0" style={wrapStyle}><div id="yt-player" /></div>
+        {!fs && <button aria-label="Encerrar vídeo" onClick={() => usePlayer.setState({queue: [], index: 0, playing: false, progress: 0, duration: 0})} className="absolute top-2 left-2 p-2 bg-black/70 rounded-full"><X size={16}/></button>}
         {!fs && <button onClick={toggleFs} aria-label="Tela cheia" className="absolute top-2 right-2 p-2 rounded-full bg-black/60 md:opacity-0 md:group-hover:opacity-100 transition hover:bg-echo"><Maximize2 size={16} /></button>}
         {fs && (
           <div className={`absolute inset-0 flex flex-col justify-between pointer-events-none transition-opacity duration-300 ${ctl ? "opacity-100" : "opacity-0"}`}>
@@ -353,8 +355,7 @@ export default function Player() {
         </div>
 
         <div className="flex items-center justify-end gap-2.5">
-          <Seg label="Exibição" value={mode} onChange={pick("echo:mode", setMode)} options={[["cover", Disc3, "Mostrar a capa"], ["video", Video, "Mostrar o vídeo"]]} />
-          <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Só a faixa (sem clipe)"]]} />
+          <Seg label="Fonte" value={source} onChange={pick("echo:source", setSource)} options={[["clip", Clapperboard, "Clipe oficial"], ["audio", Music, "Versão do álbum"]]} />
           <button onClick={() => s.setAutoplay(!s.autoplay)} aria-label="Rádio automática" aria-pressed={s.autoplay}
             title={s.autoplay ? "Rádio ligada: ao acabar a fila, toca músicas parecidas" : "Rádio desligada"} className={side(s.autoplay)}><Sparkles size={18} /></button>
           <button onClick={() => setPop(pop === "q" ? null : "q")} aria-label="Qualidade" title="Qualidade"

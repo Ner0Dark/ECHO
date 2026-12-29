@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: echo-sound-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    branch: feature/echo-studio
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: YT_KEY
+        sync: false

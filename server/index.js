@@ -115,7 +115,9 @@ const runYtDlp = (args, timeout = 120000) => new Promise((resolve, reject) => {
 const validDownloadUrl = (value) => {
   try {
     const u = new URL(value);
-    return ['http:', 'https:'].includes(u.protocol) && !['localhost', '127.0.0.1', '::1'].includes(u.hostname);
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port &&
+      ['youtube.com', 'www.youtube.com', 'music.youtube.com', 'm.youtube.com', 'youtu.be',
+       'soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com'].includes(u.hostname);
   } catch { return false; }
 };
 const isSpotifyOrDeezer = (value) => {
@@ -125,10 +127,10 @@ const isSpotifyOrDeezer = (value) => {
 
 app.post('/api/downloader/info', express.json({ limit: '16kb' }), async (req, res) => {
   const { url } = req.body || {};
-  if (!validDownloadUrl(url)) return res.status(400).json({ error: 'Informe um endereço HTTP ou HTTPS válido.' });
+  if (!validDownloadUrl(url)) return res.status(400).json({ error: 'Use um link HTTPS do YouTube ou SoundCloud.' });
   if (isSpotifyOrDeezer(url)) return res.status(400).json({ error: 'Spotify e Deezer permitem pesquisa e metadados, mas não a extração dos áudios protegidos. Use uma fonte que disponibilize o arquivo para download autorizado.' });
   try {
-    const { stdout } = await runYtDlp(['--no-warnings', '--no-playlist', '--skip-download', '--dump-single-json', '--no-check-certificates', url]);
+    const { stdout } = await runYtDlp(['--no-warnings', '--no-playlist', '--skip-download', '--dump-single-json', url]);
     const data = JSON.parse(stdout);
     res.json({ title: data.title || 'Conteúdo sem título', uploader: data.uploader || data.channel || '', extractor: data.extractor_key || data.extractor || '', thumbnail: data.thumbnail || '', duration: data.duration || null });
   } catch (e) { res.status(422).json({ error: e.message }); }
@@ -136,7 +138,7 @@ app.post('/api/downloader/info', express.json({ limit: '16kb' }), async (req, re
 
 app.post('/api/downloader/download', express.json({ limit: '16kb' }), async (req, res) => {
   const { url, format = 'audio', quality = 'best' } = req.body || {};
-  if (!validDownloadUrl(url)) return res.status(400).json({ error: 'Informe um endereço HTTP ou HTTPS válido.' });
+  if (!validDownloadUrl(url)) return res.status(400).json({ error: 'Use um link HTTPS do YouTube ou SoundCloud.' });
   if (isSpotifyOrDeezer(url)) return res.status(400).json({ error: 'Não é possível baixar áudio protegido do Spotify ou Deezer. Utilize arquivos disponibilizados legalmente para download.' });
   if (!['audio', 'video'].includes(format) || !['best', '1080', '720', '480'].includes(quality)) return res.status(400).json({ error: 'Formato ou qualidade inválidos.' });
 

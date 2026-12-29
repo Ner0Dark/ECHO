@@ -1,3 +1,4 @@
+import { Files } from '../components/Studio.jsx';
 import { useState } from 'react';
 import { Download, Link2, Music2, Video, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { API, getCode } from '../lib/api';
@@ -62,17 +63,19 @@ export default function Downloader() {
   return (
     <section className="max-w-4xl mx-auto space-y-7">
       <header>
-        <p className="text-xs uppercase tracking-[.25em] text-echo-soft font-bold">ECHO TOOLS</p>
-        <h1 className="text-3xl md:text-4xl font-extrabold mt-2">Downloader</h1>
+        <p className="text-xs uppercase tracking-[.25em] text-echo-soft font-bold">ECHO / BIBLIOTECA</p>
+        <h1 className="text-3xl md:text-4xl font-extrabold mt-2">Arquivos e downloads</h1>
         <p className="text-zinc-400 mt-2">Seus conteúdos autorizados, em um só lugar.</p>
       </header>
+      <Files/>
+      <h2 className="text-xl font-bold">Download autorizado por link</h2>
 
       <form onSubmit={inspect} className="bg-panel border border-white/5 rounded-2xl p-4 md:p-6 space-y-4">
         <label className="block text-sm font-semibold" htmlFor="download-url">Link do conteúdo</label>
         <div className="flex gap-2 bg-raise rounded-xl p-2">
           <Link2 className="text-zinc-400 shrink-0 self-center ml-2" size={20} />
-          <input id="download-url" type="url" required value={url} onChange={(e) => setUrl(e.target.value)}
-            placeholder="Cole aqui o link de uma fonte compatível..."
+          <input id="download-url" type="url" required value={url} onChange={(e) => { setUrl(e.target.value); setInfo(null); }}
+            placeholder="Link do YouTube ou SoundCloud"
             className="min-w-0 flex-1 bg-transparent outline-none text-sm py-2 placeholder:text-zinc-500" />
         </div>
         <button disabled={busy} className="w-full sm:w-auto px-6 py-3 rounded-xl bg-echo hover:bg-violet-500 disabled:opacity-50 font-bold flex items-center justify-center gap-2">

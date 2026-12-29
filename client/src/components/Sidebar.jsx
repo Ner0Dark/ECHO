@@ -7,7 +7,7 @@ import { useAuth } from '../store/auth';
 import Avatar from './Avatar.jsx';
 
 const nav = ({ isActive }) =>
-  `flex items-center gap-4 px-3 py-2 rounded-md font-semibold transition-colors ${isActive ? 'text-white' : 'text-zinc-400 hover:text-white'}`;
+  `flex items-center gap-4 px-3 py-2 rounded-md font-semibold transition-colors ${isActive ? 'bg-white/10 text-echo-soft' : 'text-zinc-400 hover:text-white'}`;
 const item = ({ isActive }) =>
   `flex items-center gap-3 p-2 rounded-lg transition-colors ${isActive ? 'bg-raise' : 'hover:bg-raise/60'}`;
 
@@ -23,7 +23,7 @@ export default function Sidebar() {
         <div className="px-3 pb-2"><Logo /></div>
         <NavLink to="/" end className={nav}><Home size={22} /> Início</NavLink>
         <NavLink to="/search" className={nav}><Search size={22} /> Buscar</NavLink>
-        <NavLink to="/downloader" className={nav}><Download size={22} /> Downloader</NavLink>
+        <NavLink to="/downloader" className={nav}><Download size={22} /> Arquivos</NavLink>
         <NavLink to="/settings" className={nav}>{user ? <Avatar size={24} /> : <Settings size={22} />} Ajustes</NavLink>
       </div>
       <div className="bg-panel rounded-xl p-3 flex-1 min-h-0 flex flex-col">

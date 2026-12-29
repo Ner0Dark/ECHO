@@ -1,3 +1,4 @@
+import { usePlayer } from './player';
 import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
 import { mergeData, canon } from '../lib/merge';
@@ -79,7 +80,7 @@ export function initAuth() {
   // Só libera o app depois de sincronizar (evita mostrar dados antigos por um instante)
   const handle = async (session) => {
     const user = session?.user || null;
-    if (!user) { pulledFor = null; useAuth.setState({ user: null, ready: true }); return; }
+    if (!user) { usePlayer.setState({queue:[], index:0, playing:false}); pulledFor = null; useAuth.setState({ user: null, ready: true }); return; }
     if (pulledFor !== user.id) { // o Supabase repete o evento ao voltar para a aba
       pulledFor = user.id;
       await Promise.race([initialSync(user), sleep(6000)]);
