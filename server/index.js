@@ -72,7 +72,11 @@ const guard = (req, res, next) => {
   res.status(401).json({ error: 'Código de acesso inválido' });
 };
 app.use('/api', guard);
-app.get('/api/check', (_, res) => res.json({ ok: true }));
+app.get('/api/check', (_, res) => res.json({
+  ok: true,
+  youtube: Boolean(process.env.YT_KEY),
+  downloads: Boolean(CODE || (authUrl && publicKey) || process.env.NODE_ENV !== 'production'),
+}));
 
 // Exigir uma sessão válida nas rotas de custo alto quando o login estiver configurado.
 const authUrl = process.env.VITE_SUPABASE_URL;

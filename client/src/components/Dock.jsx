@@ -1,3 +1,4 @@
+import { capabilities } from '../lib/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, SkipBack, SkipForward, ExternalLink } from 'lucide-react';
 import { usePlayer } from '../store/player';
@@ -68,12 +69,16 @@ function AudioDock({ track }) {
 
 export default function Dock() {
   const track = usePlayer(s => s.current());
-  const source = track?.external && sourceFor(track.external);
+  const catalog = !capabilities.youtube && /^\d{1,12}$/.test(String(track?.id));
+  const source = catalog
+    ? { name: 'Deezer', src: 'https://widget.deezer.com/widget/dark/track/' + track.id, height: 300 }
+    : track?.external && sourceFor(track.external);
   if (source) return <aside className="dock embed">
     <div className="flex justify-between items-center">
-      <a target="_blank" rel="noreferrer" href={track.external} className="flex items-center gap-2 text-sm">Abrir no {source.name}<ExternalLink size={14}/></a>
+      <a target="_blank" rel="noreferrer" href={catalog ? 'https://www.deezer.com/track/' + track.id : track.external} className="flex items-center gap-2 text-sm">Abrir no {source.name}<ExternalLink size={14}/></a>
       <button aria-label="Fechar player" onClick={close}><X size={18}/></button>
     </div>
+    {catalog && <p className="text-xs mb-2 text-zinc-300">Prévia do catálogo · {track.title}</p>}
     <iframe key={source.src} title={source.name} src={source.src} width="100%" height={source.height}
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>
   </aside>;

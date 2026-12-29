@@ -18,3 +18,5 @@ export const get = (path) =>
     return r.json();
   });
 export const fmt = (s = 0) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+export const capabilities = { youtube: false, downloads: false };

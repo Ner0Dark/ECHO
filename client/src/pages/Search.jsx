@@ -3,7 +3,7 @@ import { usePlayer } from '../store/player';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SquarePlay as Youtube } from 'lucide-react';
-import { get, apiFetch } from '../lib/api';
+import { get, apiFetch, capabilities } from '../lib/api';
 import TrackRow from '../components/TrackRow.jsx';
 
 export default function Search() {
@@ -53,12 +53,19 @@ export default function Search() {
         className="w-full max-w-lg bg-raise rounded-full px-5 py-3 outline-none focus:ring-2 ring-echo mb-6"
       />
       {/^https?:/i.test(q.trim()) ? (source ? <button className="pill primary" onClick={() => play({id: source.src, external:q.trim(), title:source.name})}>Abrir player do {source.name}</button> : <p>Confira o link público e use o endereço completo.</p>) : state === 'idle' && <p className="text-zinc-400">Cole um link público do YouTube, Spotify ou SoundCloud.</p>}
-      {state === 'loading' && Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 mb-2 rounded-md bg-raise animate-pulse" />)}
+      {q.trim() && !/^https?:/i.test(q.trim()) && <div className="mb-6">
+        <p className="mb-3 text-sm text-zinc-300">Busque na plataforma e cole aqui o link da faixa para ouvir.</p>
+        <div className="flex flex-wrap gap-2">
+          {[['YouTube','https://www.youtube.com/results?search_query='],['Spotify','https://open.spotify.com/search/'],['SoundCloud','https://soundcloud.com/search/sounds?q=']].map(([name, base]) =>
+            <a className="pill" target="_blank" rel="noreferrer" key={name} href={base + encodeURIComponent(q.trim())}>{name} ↗</a>)}
+        </div>
+      </div>}
+      {state === 'loading'  && Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 mb-2 rounded-md bg-raise animate-pulse" />)}
       {state === 'error' && <p className="text-zinc-400">Não foi possível buscar agora. Tente de novo em instantes.</p>}
       {state === 'done' && !tracks.length && <p className="text-zinc-400">Nada encontrado para “{q}” no catálogo principal.</p>}
       {state === 'done' && tracks.map((t, i) => <TrackRow key={t.id} track={t} queue={tracks} n={i + 1} />)}
 
-      {(state === 'done' || state === 'error') && (
+      {capabilities.youtube && (state === 'done' || state === 'error') && (
         <section className="mt-8">
           {yt.state === 'idle' && (
             <button onClick={searchYoutube} className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 font-semibold hover:bg-white/10 active:scale-95 transition">

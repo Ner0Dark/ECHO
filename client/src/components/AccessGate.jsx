@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { API, getCode, setCode } from '../lib/api';
+import { API, getCode, setCode, capabilities } from '../lib/api';
 import Logo from './Logo.jsx';
 
-const check = (c) => fetch(`${API}/api/check`, { headers: { 'x-echo-code': c } }).then((r) => r.ok);
+const check = (c) => fetch(`${API}/api/check`, { headers: { 'x-echo-code': c } }).then(async r => {
+  if (!r.ok) return false;
+  const { youtube, downloads } = await r.json();
+  Object.assign(capabilities, { youtube, downloads });
+  return true;
+});
 
 export default function AccessGate({ children }) {
   const [state, setState] = useState('loading'); // loading | locked | ok

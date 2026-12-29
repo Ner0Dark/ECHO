@@ -103,3 +103,5 @@ main:has(~#video-box){padding-bottom:345px}
  footer {grid-template-columns:minmax(0,1fr) minmax(200px,1.2fr) auto!important}
  footer>div:last-child>div[role=group],footer>div:last-child>input {display:none}
 }
+
+main:has(~.embed){padding-bottom:calc(475px + env(safe-area-inset-bottom))}

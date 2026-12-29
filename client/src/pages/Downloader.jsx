@@ -1,7 +1,7 @@
 import { Files } from '../components/Studio.jsx';
 import { useState } from 'react';
 import { Download, Link2, Music2, Video, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, capabilities } from '../lib/api';
 
 const sources = [
   { name: 'YouTube', note: 'Conteúdo próprio ou com permissão de download' },
@@ -68,6 +68,10 @@ export default function Downloader() {
         <p className="text-zinc-400 mt-2">Seus conteúdos autorizados, em um só lugar.</p>
       </header>
       <Files/>
+      {!capabilities.downloads ? <section className="files space-y-3">
+        <h2 className="text-xl font-bold">Downloads por link</h2>
+        <p className="text-zinc-300">Aguardando a configuração do login no servidor. Você pode importar arquivos autorizados e exportar sua biblioteca em ZIP.</p>
+      </section> : <>
       <h2 className="text-xl font-bold">Download autorizado por link</h2>
 
       <form onSubmit={inspect} className="bg-panel border border-white/5 rounded-2xl p-4 md:p-6 space-y-4">
@@ -120,6 +124,7 @@ export default function Downloader() {
         </div>)}
         <p className="text-xs text-zinc-500">Spotify e Deezer podem ser usados para pesquisa e identificação de faixas. O ECHO não extrai nem contorna a proteção dos áudios do catálogo desses serviços.</p>
       </div>
+      </>}
     </section>
   );
 }
