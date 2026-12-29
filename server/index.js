@@ -74,6 +74,28 @@ const guard = (req, res, next) => {
 app.use('/api', guard);
 app.get('/api/check', (_, res) => res.json({ ok: true }));
 
+// Exigir uma sessão válida nas rotas de custo alto quando o login estiver configurado.
+const authUrl = process.env.VITE_SUPABASE_URL;
+const publicKey = process.env.VITE_SUPABASE_ANON_KEY;
+app.use(['/api/downloader', '/api/yt-search', '/api/resolve'], async (req, res, next) => {
+  if (!authUrl || !publicKey) {
+    if (process.env.NODE_ENV === 'production' && !CODE && req.baseUrl === '/api/downloader') {
+      return res.status(403).json({ error: 'Downloads por link exigem login configurado no servidor.' });
+    }
+    return next();
+  }
+  const token = req.get('authorization');
+  if (!token?.startsWith('Bearer ')) return res.status(401).json({error: 'Entre novamente para continuar.'});
+  try {
+    const response = await fetch(new URL('/auth/v1/user',authUrl), {
+      headers: { apikey: publicKey, Authorization: token },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok || !(await response.json()).id) return res.status(401).json({error:'Sessão inválida. Entre novamente.'});
+    next();
+  } catch { res.status(503).json({error:'Não foi possível verificar sua sessão.'}); }
+});
+
 // ---------- Cache permanente das buscas do YouTube (Supabase, opcional) ----------
 const SB = process.env.SUPABASE_URL;
 const SBK = process.env.SUPABASE_KEY || '';
@@ -120,15 +142,11 @@ const validDownloadUrl = (value) => {
        'soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com'].includes(u.hostname);
   } catch { return false; }
 };
-const isSpotifyOrDeezer = (value) => {
-  const host = new URL(value).hostname.toLowerCase();
-  return host === 'spotify.com' || host.endsWith('.spotify.com') || host === 'deezer.com' || host.endsWith('.deezer.com');
-};
+
 
 app.post('/api/downloader/info', express.json({ limit: '16kb' }), async (req, res) => {
   const { url } = req.body || {};
   if (!validDownloadUrl(url)) return res.status(400).json({ error: 'Use um link HTTPS do YouTube ou SoundCloud.' });
-  if (isSpotifyOrDeezer(url)) return res.status(400).json({ error: 'Spotify e Deezer permitem pesquisa e metadados, mas não a extração dos áudios protegidos. Use uma fonte que disponibilize o arquivo para download autorizado.' });
   try {
     const { stdout } = await runYtDlp(['--no-warnings', '--no-playlist', '--skip-download', '--dump-single-json', url]);
     const data = JSON.parse(stdout);
@@ -139,7 +157,6 @@ app.post('/api/downloader/info', express.json({ limit: '16kb' }), async (req, re
 app.post('/api/downloader/download', express.json({ limit: '16kb' }), async (req, res) => {
   const { url, format = 'audio', quality = 'best' } = req.body || {};
   if (!validDownloadUrl(url)) return res.status(400).json({ error: 'Use um link HTTPS do YouTube ou SoundCloud.' });
-  if (isSpotifyOrDeezer(url)) return res.status(400).json({ error: 'Não é possível baixar áudio protegido do Spotify ou Deezer. Utilize arquivos disponibilizados legalmente para download.' });
   if (!['audio', 'video'].includes(format) || !['best', '1080', '720', '480'].includes(quality)) return res.status(400).json({ error: 'Formato ou qualidade inválidos.' });
 
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'echo-download-'));

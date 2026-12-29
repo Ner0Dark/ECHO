@@ -1,7 +1,7 @@
 import { Files } from '../components/Studio.jsx';
 import { useState } from 'react';
 import { Download, Link2, Music2, Video, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { API, getCode } from '../lib/api';
+import { apiFetch } from '../lib/api';
 
 const sources = [
   { name: 'YouTube', note: 'Conteúdo próprio ou com permissão de download' },
@@ -23,9 +23,9 @@ export default function Downloader() {
     e.preventDefault();
     setBusy(true); setError(''); setInfo(null); setMessage('');
     try {
-      const response = await fetch(`${API}/api/downloader/info`, {
+      const response = await apiFetch('/api/downloader/info', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-echo-code': getCode() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),
       });
       const data = await response.json();
@@ -38,9 +38,9 @@ export default function Downloader() {
   async function download() {
     setBusy(true); setError(''); setMessage('');
     try {
-      const response = await fetch(`${API}/api/downloader/download`, {
+      const response = await apiFetch('/api/downloader/download', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-echo-code': getCode() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, format, quality }),
       });
       if (!response.ok) {
@@ -74,7 +74,7 @@ export default function Downloader() {
         <label className="block text-sm font-semibold" htmlFor="download-url">Link do conteúdo</label>
         <div className="flex gap-2 bg-raise rounded-xl p-2">
           <Link2 className="text-zinc-400 shrink-0 self-center ml-2" size={20} />
-          <input id="download-url" type="url" required value={url} onChange={(e) => { setUrl(e.target.value); setInfo(null); }}
+          <input id="download-url" type="url" disabled={busy} required value={url} onChange={(e) => { setUrl(e.target.value); setInfo(null); }}
             placeholder="Link do YouTube ou SoundCloud"
             className="min-w-0 flex-1 bg-transparent outline-none text-sm py-2 placeholder:text-zinc-500" />
         </div>

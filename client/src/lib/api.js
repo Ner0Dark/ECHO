@@ -1,8 +1,16 @@
+import { supabase } from './supabase';
 // No site publicado a API fica no mesmo endereço; no seu PC, na porta 3001.
 export const API = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:3001');
 export const getCode = () => localStorage.getItem('echo:code') || '';
 export const setCode = (c) => localStorage.setItem('echo:code', c);
-export const apiFetch = (path) => fetch(API + path, { headers: { 'x-echo-code': getCode() } });
+export async function apiFetch(path, options = {}) {
+  const headers = { ...options.headers, 'x-echo-code': getCode() };
+  if (supabase && /^\/api\/(downloader\/|yt-search|resolve)/.test(path)) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) headers.Authorization = 'Bearer ' + data.session.access_token;
+  }
+  return fetch(API + path, { ...options, headers });
+}
 export const get = (path) =>
   apiFetch(path).then((r) => {
     if (r.status === 401) { window.dispatchEvent(new Event('echo:locked')); throw new Error('locked'); }

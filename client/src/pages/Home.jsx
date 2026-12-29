@@ -19,7 +19,7 @@ export default function Home() {
   const fullName = useAuth((s) => s.user?.user_metadata?.full_name);
   const pname = useProfile((s) => s.name);
   const first = (pname || fullName || '').split(' ')[0];
-  const hour = new Date().getHours();
+  const [hour] = useState(() => new Date().getHours());
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 
   useEffect(() => {
