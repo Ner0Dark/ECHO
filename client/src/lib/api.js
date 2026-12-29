@@ -5,7 +5,7 @@ export const getCode = () => localStorage.getItem('echo:code') || '';
 export const setCode = (c) => localStorage.setItem('echo:code', c);
 export async function apiFetch(path, options = {}) {
   const headers = { ...options.headers, 'x-echo-code': getCode() };
-  if (supabase && /^\/api\/(downloader\/|yt-search|resolve)/.test(path)) {
+  if (supabase && /^\/api\/(downloader\/|yt-search|open-audio|resolve)/.test(path)) {
     const { data } = await supabase.auth.getSession();
     if (data.session) headers.Authorization = 'Bearer ' + data.session.access_token;
   }

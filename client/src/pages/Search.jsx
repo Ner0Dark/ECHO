@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import OpenAudio from "../components/OpenAudio.jsx";
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SquarePlay, Search as Magnifier } from 'lucide-react';
 import { apiFetch, capabilities } from '../lib/api';
@@ -7,6 +8,8 @@ import { usePlayer } from '../store/player';
 import TrackRow from '../components/TrackRow.jsx';
 
 function Results({ term, youtube }) {
+  const [target, select] = useState(null);
+  const panel = useRef(null);
   const [state, update] = useState({ busy: true, tracks: [] });
   useEffect(() => {
     const controller = new AbortController();
@@ -25,12 +28,28 @@ function Results({ term, youtube }) {
     return () => controller.abort();
   }, [term, youtube]);
 
+  return <>
+    {youtube && <div ref={panel} className="scroll-mt-20">
+      <OpenAudio term={term} target={target} clear={()=>select(null)}/>
+    </div>}
+    <TrackResults state={state} term={term} youtube={youtube} find={track=>{
+      select(track);
+      panel.current?.scrollIntoView({block:'start'});
+    }}/>
+  </>;
+}
+
+function TrackResults({state, term, youtube, find}) {
   if (state.busy) return <p role="status">Buscando em {youtube ? 'YouTube' : 'Catálogo'}…</p>;
   if (state.error) return <p role="alert" className="text-rose-200">{state.error} Tente outra busca ou cole um link.</p>;
   if (!state.tracks.length) return <p>Nenhum resultado para “{term}”. Tente outro nome ou cole o link.</p>;
   return <section>
     <h2 className="text-xl font-bold mb-3">{youtube ? 'YouTube' : 'Catálogo'} · {state.tracks.length} resultados</h2>
-    {state.tracks.map((t, i) => <TrackRow key={t.id} track={t} queue={state.tracks} n={i + 1}/>)}
+    {state.tracks.map((t, i) => <div key={t.id}>
+      <TrackRow track={t} queue={state.tracks} n={i + 1}/>
+      {youtube && <button className="text-sm text-echo-soft px-3 pb-3 pt-1 hover:underline"
+        aria-label={'Buscar '+t.title+' para ouvir com a tela apagada'} onClick={()=>find(t)}>Buscar esta faixa para ouvir com a tela apagada</button>}
+    </div>)}
   </section>;
 }
 

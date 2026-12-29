@@ -1,3 +1,4 @@
+import { registerOpenAudio } from './openAudio.js';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
@@ -81,7 +82,7 @@ app.get('/api/check', (_, res) => res.json({
 // Exigir uma sessão válida nas rotas de custo alto quando o login estiver configurado.
 const authUrl = process.env.VITE_SUPABASE_URL;
 const publicKey = process.env.VITE_SUPABASE_ANON_KEY;
-app.use(['/api/downloader', '/api/yt-search', '/api/resolve'], async (req, res, next) => {
+app.use(['/api/open-audio', '/api/downloader', '/api/yt-search', '/api/resolve'], async (req, res, next) => {
   if (!authUrl || !publicKey) {
     if (process.env.NODE_ENV === 'production' && !CODE && req.baseUrl === '/api/downloader') {
       return res.status(403).json({ error: 'Downloads por link exigem login configurado no servidor.' });
@@ -234,6 +235,8 @@ app.get('/api/yt-search', async (req, res) => {
     res.status(e.quota ? 429 : 502).json({ error: e.quota ? 'Limite diário do YouTube atingido. Volte amanhã.' : 'Falha ao buscar no YouTube' });
   }
 });
+
+registerOpenAudio(app, cached);
 
 app.get('/api/chart', h(async (_, res) => res.json(await cached('chart', () => deezer('/chart')))));
 

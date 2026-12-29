@@ -28,7 +28,7 @@ function AudioDock({ track }) {
   useEffect(() => {
     let active = true;
     const audio = ref.current;
-    const url = URL.createObjectURL(track.file);
+    const url = track.file ? URL.createObjectURL(track.file) : track.stream;
     audio.src = url;
     const start = () => audio.play().catch(() => {
       if (active) { state().setPlaying(false); warn('Toque em reproduzir ou confira o formato do áudio.'); }
@@ -40,7 +40,7 @@ function AudioDock({ track }) {
       seekto: e => { if (Number.isFinite(e.seekTime)) audio.currentTime = e.seekTime; },
     };
     if (session) {
-      if (window.MediaMetadata) session.metadata = new MediaMetadata({ title: track.title, artist: 'Echo • Neste aparelho', artwork: [{src:'/icon-512.png', sizes:'512x512', type:'image/png'}] });
+      if (window.MediaMetadata) session.metadata = new MediaMetadata({ title: track.title, artist: track.by || track.provider || 'Echo • Neste aparelho', artwork: [{src:'/icon-512.png', sizes:'512x512', type:'image/png'}] });
       for (const [action, handler] of Object.entries(handlers)) {
         try { session.setActionHandler(action, handler); } catch { /* ação opcional */ }
       }
@@ -50,7 +50,7 @@ function AudioDock({ track }) {
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
-      URL.revokeObjectURL(url);
+      if (track.file) URL.revokeObjectURL(url);
       if (session) {
         session.metadata = null;
         for (const action of Object.keys(handlers)) {
@@ -60,9 +60,12 @@ function AudioDock({ track }) {
     };
   }, [track, next, previous]);
   return <div className="dock local">
-    <strong className="truncate">{error || track.title}</strong>
+    <strong className="truncate">{error || [track.title, track.by, track.provider].filter(Boolean).join(' · ')}</strong>
     <button aria-label="Anterior" onClick={previous}><SkipBack size={19}/></button>
-    <audio ref={ref} controls preload="metadata" onEnded={next} onPause={() => state().setPlaying(false)} onPlay={() => { warn(''); state().setPlaying(true); }}/>
+    <audio ref={ref} controls preload="metadata" onError={() => {
+      state().setPlaying(false);
+      warn('Áudio indisponível. Tente outra faixa.');
+    }} onEnded={next} onPause={() => state().setPlaying(false)} onPlay={() => { warn(''); state().setPlaying(true); }}/>
     <button aria-label="Próxima" disabled={index + 1 >= count} onClick={next}><SkipForward size={19}/></button>
     <button aria-label="Fechar player" onClick={close}><X size={18}/></button>
   </div>;
@@ -84,6 +87,6 @@ export default function Dock() {
     <iframe key={source.src} title={source.name} src={source.src} width="100%" height={source.height}
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>
   </aside>;
-  if (track?.file) return <AudioDock track={track}/>;
+  if (track?.file || track?.stream) return <AudioDock key={track.id} track={track}/>;
   return track ? <Player/> : null;
 }
