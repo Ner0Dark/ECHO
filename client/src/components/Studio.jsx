@@ -5,7 +5,7 @@ import { createStore, entries, setMany, del } from 'idb-keyval';
 import { downloadZip } from 'client-zip';
 import { useAuth } from '../store/auth';
 import { usePlayer } from '../store/player';
-import { sourceFor } from '../lib/sources';
+import { sourceFor, playable } from '../lib/sources';
 
 export function LinkBox({ initial = '' }) {
   const [value, change] = useState(initial);
@@ -19,11 +19,11 @@ export function LinkBox({ initial = '' }) {
     if (!/^https?:/i.test(url)) return navigate('/search?q=' + encodeURIComponent(url));
     const source = sourceFor(url);
     if (!source) return warn('Use um link público completo do YouTube, Spotify ou SoundCloud.');
-    play({ id: source.src, external: url, title: source.name });
+    play(playable(url));
     warn('');
   }
   return <form onSubmit={submit}>
-    <div className="linkbox"><Link2 size={19}/><input required aria-label="Link ou busca" placeholder="Cole um link ou busque uma música" value={value} onChange={e => {change(e.target.value); warn('');}}/>
+    <div className="linkbox"><Link2 size={19}/><input required aria-label="Link ou busca" placeholder="Buscar no YouTube ou colar link" value={value} onChange={e => {change(e.target.value); warn('');}}/>
       <button aria-label="Abrir ou buscar"><ArrowRight size={20}/></button></div>
     {error && <p role="alert" className="mt-2 text-sm text-rose-200">{error}</p>}
   </form>;
@@ -40,7 +40,7 @@ export function Studio() {
     </div>
     <div className="relative flex flex-wrap gap-3 mt-6">
       <Link className="pill primary" to="/downloader"><FolderOpen size={18}/> Meus arquivos</Link>
-      <Link className="pill" to="/search"><Search size={17}/> Explorar</Link>
+      <Link className="pill" to="/search"><Search size={17}/> Buscar no YouTube</Link>
     </div>
   </section>;
 }

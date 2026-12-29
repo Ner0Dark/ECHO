@@ -194,7 +194,7 @@ app.post('/api/downloader/download', express.json({ limit: '16kb' }), async (req
 });
 
 // ---------- Rotas ----------
-// ---------- Busca no YouTube (segunda fonte, para o que a Deezer não tem) ----------
+// ---------- Busca principal no YouTube ----------
 const isoSeconds = (d = '') => { const m = d.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 const decode = (s = '') => s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 // Transforma um vídeo do YouTube em uma "faixa" no mesmo formato da Deezer. O videoId já vem junto: tocar não gasta outra busca.
@@ -226,8 +226,7 @@ app.get('/api/yt-search', async (req, res) => {
       const ids = items.map((i) => i.id.videoId).join(',');
       const det = ids ? await (await fetch(`${base}/videos?part=contentDetails&id=${ids}&key=${process.env.YT_KEY}`, { signal: AbortSignal.timeout(8000) })).json().catch(() => ({})) : {};
       const dur = Object.fromEntries((det.items || []).map((v) => [v.id, isoSeconds(v.contentDetails?.duration)]));
-      // tira vídeos muito curtos ou longos demais (shorts, mixes, álbuns completos)
-      return items.map((i) => toTrack(i, dur[i.id.videoId] || 0)).filter((t) => t.duration === 0 || (t.duration >= 45 && t.duration <= 900));
+      return items.map((i) => toTrack(i, dur[i.id.videoId] || 0));
     });
     res.json({ data: data || [] });
   } catch (e) {

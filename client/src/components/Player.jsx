@@ -37,6 +37,7 @@ const Seg = ({ value, onChange, options, label }) => (
 export default function Player() {
   const yt = useRef(null);
   const box = useRef(null);
+  const host = useRef(null);
   const lastVol = useRef(80);
   const hideTimer = useRef(null);
   const fellBack = useRef(false);
@@ -119,15 +120,22 @@ export default function Player() {
   useEffect(() => {
     const create = () => {
       if (yt.current) return;
-      yt.current = new window.YT.Player("yt-player", {
+      if (!host.current) return;
+      const mount = document.createElement("div");
+      host.current.replaceChildren(mount);
+      yt.current = new window.YT.Player(mount, {
         width: "100%", height: "100%",
-        playerVars: { controls: 1, playsinline: 1, rel: 0, disablekb: 1, modestbranding: 1 },
+        playerVars: { origin: window.location.origin, controls: 1, playsinline: 1, rel: 0, disablekb: 1, modestbranding: 1 },
         events: {
           onReady: () => setReady(true),
+          onAutoplayBlocked: () => {
+            usePlayer.getState().setPlaying(false);
+            setError("Toque no ▶ do vídeo para iniciar.");
+          },
           onPlaybackQualityChange: (e) => setQuality(e.data),
           onError: () => {
             if (sourceRef.current === "clip" && !fellBack.current && !usePlayer.getState().current()?.videoId) { fellBack.current = true; loadRef.current("audio"); }
-            else setError("O YouTube bloqueou este vídeo. Tente outra faixa.");
+            else { usePlayer.getState().setPlaying(false); setError("Vídeo indisponível. Escolha outro resultado."); }
           },
           onStateChange: (e) => {
             if (e.data === 0) {
@@ -135,23 +143,33 @@ export default function Player() {
               if (st.repeat === "one" || (st.repeat === "all" && st.queue.length === 1)) { yt.current.seekTo(0, true); yt.current.playVideo(); }
               else st.next();
             }
-            if (e.data === 1) usePlayer.getState().setPlaying(true);
+            if (e.data === 1) { setError(""); usePlayer.getState().setPlaying(true); }
             if (e.data === 2) usePlayer.getState().setPlaying(false);
           },
         },
       });
     };
+    const fail = () => {
+      setError("Não foi possível carregar o YouTube. Confira a conexão e tente novamente.");
+      usePlayer.getState().setPlaying(false);
+    };
+    window.addEventListener("echo:yt-error", fail);
     if (window.YT?.Player) create();
     else {
       window.onYouTubeIframeAPIReady = create;
       if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
         const tag = document.createElement("script");
+        tag.onerror = () => {
+          tag.remove();
+          window.dispatchEvent(new Event("echo:yt-error"));
+        };
         tag.src = "https://www.youtube.com/iframe_api";
         document.body.appendChild(tag);
       }
     }
     return () => {
       ++reqId.current;
+      window.removeEventListener("echo:yt-error", fail);
       if (window.onYouTubeIframeAPIReady === create) delete window.onYouTubeIframeAPIReady;
       yt.current?.destroy?.();
       yt.current = null;
@@ -173,7 +191,7 @@ export default function Player() {
 
   useEffect(() => {
     const t = setInterval(() => {
-      if (yt.current?.getCurrentTime) s.setProgress(yt.current.getCurrentTime(), yt.current.getDuration());
+      if (yt.current?.getCurrentTime) s.setProgress(yt.current.getCurrentTime() || 0, yt.current.getDuration() || 0);
     }, 400);
     return () => clearInterval(t);
   }, []);
@@ -303,7 +321,7 @@ export default function Player() {
     <>
       <div id="video-box" ref={box} onMouseMove={fs ? wake : undefined}
         className={`group fixed ${place} rounded-xl overflow-hidden bg-black shadow-2xl transition-opacity duration-300 ${fs && !ctl ? "cursor-none" : ""}`}>
-        <div className="absolute left-0 top-0" style={wrapStyle}><div id="yt-player" /></div>
+        <div className="absolute left-0 top-0" style={wrapStyle} ref={host}/>
         {!fs && <button aria-label="Encerrar vídeo" onClick={() => usePlayer.setState({queue: [], index: 0, playing: false, progress: 0, duration: 0})} className="absolute top-2 left-2 p-2 bg-black/70 rounded-full"><X size={16}/></button>}
         {!fs && <button onClick={toggleFs} aria-label="Tela cheia" className="absolute top-2 right-2 p-2 rounded-full bg-black/60 md:opacity-0 md:group-hover:opacity-100 transition hover:bg-echo"><Maximize2 size={16} /></button>}
         {fs && (

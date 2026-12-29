@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Plus, Check, X } from 'lucide-react';
+import { Play, Heart, Plus, Check, X } from 'lucide-react';
 import { usePlayer } from '../store/player';
 import { useLib } from '../store/library';
 import { useUI } from '../store/ui';
@@ -37,9 +37,9 @@ export default function TrackRow({ track, queue, n, onRemove }) {
   const act = 'md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:text-white transition';
 
   return (
-    <div className="group relative grid grid-cols-[32px_1fr_auto] items-center gap-3 px-3 py-2 rounded-md hover:bg-raise">
-      <span className={`text-center ${active ? 'text-echo' : 'text-zinc-500'}`}>{n}</span>
-      <button onClick={() => playTrack(track, queue)} className="flex items-center gap-3 min-w-0 text-left">
+    <div className="group relative grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-2 px-1 sm:px-3 py-2 rounded-md hover:bg-raise">
+      <span className={`text-center ${active ? 'text-echo' : 'text-zinc-500'}`}>{track.videoId ? <Play size={16} fill="currentColor"/> : n}</span>
+      <button aria-label={"Tocar " + track.title + " · " + track.artist.name} onClick={() => playTrack(track, queue)} className="flex items-center gap-3 min-w-0 text-left">
         <img src={track.album?.cover_small} alt="" className="w-11 h-11 rounded shrink-0 object-cover" />
         <span className="min-w-0">
           <span className={`block truncate font-medium ${active ? 'text-echo-soft' : ''}`}>{track.title}</span>
@@ -50,7 +50,7 @@ export default function TrackRow({ track, queue, n, onRemove }) {
         <button onClick={() => { toggleLike(track); showToast(liked ? "Removida das curtidas" : "Adicionada às curtidas"); }} aria-label="Curtir" className={liked ? 'text-echo' : act}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /></button>
         <button onClick={() => setMenu(true)} aria-label="Adicionar à playlist" className={act}><Plus size={18} /></button>
         {onRemove && <button onClick={onRemove} aria-label="Remover da playlist" className={act}><X size={18} /></button>}
-        <span className="text-sm tabular-nums w-10 text-right">{fmt(track.duration)}</span>
+        <span className="hidden sm:block text-sm tabular-nums w-10 text-right">{fmt(track.duration)}</span>
       </div>
       {menu && <AddMenu track={track} onClose={() => setMenu(false)} />}
     </div>

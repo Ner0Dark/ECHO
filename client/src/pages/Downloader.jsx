@@ -1,7 +1,21 @@
+import { playable, sourceFor } from '../lib/sources';
+import { usePlayer } from '../store/player';
+import { Play } from 'lucide-react';
 import { Files } from '../components/Studio.jsx';
 import { useState } from 'react';
 import { Download, Link2, Music2, Video, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { apiFetch, capabilities } from '../lib/api';
+
+function describeFailure(err) {
+  if (err instanceof TypeError || err instanceof SyntaxError) return navigator.onLine
+    ? 'O servidor não respondeu. Aguarde alguns segundos e tente novamente.'
+    : 'Você está offline. Reconecte-se e tente novamente.';
+  if (/sign in|bot|forbidden|unavailable|private video|403|copyright|restricted/i.test(err.message))
+    return 'A plataforma não liberou este arquivo. Você ainda pode tentar ouvir pelo player oficial.';
+  if (/yt-dlp|ERROR:|ffmpeg/i.test(err.message))
+    return 'O servidor não conseguiu preparar o arquivo. Se o vídeo for seu, use a opção de download do YouTube Studio.';
+  return err.message;
+}
 
 const sources = [
   { name: 'YouTube', note: 'Conteúdo próprio ou com permissão de download' },
@@ -19,6 +33,8 @@ export default function Downloader() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  const play = usePlayer(s => s.playTrack);
+  const source = sourceFor(url);
   async function inspect(e) {
     e.preventDefault();
     setBusy(true); setError(''); setInfo(null); setMessage('');
@@ -31,7 +47,7 @@ export default function Downloader() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Não foi possível analisar esse link.');
       setInfo(data);
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(describeFailure(err)); }
     finally { setBusy(false); }
   }
 
@@ -48,15 +64,16 @@ export default function Downloader() {
         throw new Error(data.error || 'Falha no download.');
       }
       const blob = await response.blob();
+      if (!blob.size || response.headers.get('content-type')?.includes('text/html')) throw new Error('Arquivo inválido. Tente novamente mais tarde.');
       const disposition = response.headers.get('content-disposition') || '';
       const match = disposition.match(/filename="?([^";]+)"?/i);
       const filename = match?.[1] || `echo-download.${format === 'audio' ? 'mp3' : 'mp4'}`;
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objectUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(objectUrl);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
       setMessage('Download preparado. Confira a pasta de downloads do navegador.');
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(describeFailure(err)); }
     finally { setBusy(false); }
   }
 
@@ -78,13 +95,21 @@ export default function Downloader() {
         <label className="block text-sm font-semibold" htmlFor="download-url">Link do conteúdo</label>
         <div className="flex gap-2 bg-raise rounded-xl p-2">
           <Link2 className="text-zinc-400 shrink-0 self-center ml-2" size={20} />
-          <input id="download-url" type="url" disabled={busy} required value={url} onChange={(e) => { setUrl(e.target.value); setInfo(null); }}
+          <input id="download-url" type="url" disabled={busy} required value={url} onChange={(e) => { setUrl(e.target.value); setInfo(null); setError(''); setMessage(''); }}
             placeholder="Link do YouTube ou SoundCloud"
             className="min-w-0 flex-1 bg-transparent outline-none text-sm py-2 placeholder:text-zinc-500" />
         </div>
+        {source && <button type="button" className="pill primary" onClick={() => { setError(''); play(playable(url)); }}>
+          <Play size={16}/> Tocar no Echo
+        </button>}
+        {source?.name === 'YouTube' && <p className="text-sm text-zinc-300">
+          O player reproduz o vídeo online. O link não garante um arquivo para download.
+          Se o vídeo é seu, você também pode baixá-lo no <a className="underline text-echo-soft" href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio</a>.
+        </p>}
         <button disabled={busy} className="w-full sm:w-auto px-6 py-3 rounded-xl bg-echo hover:bg-violet-500 disabled:opacity-50 font-bold flex items-center justify-center gap-2">
-          {busy ? <Loader2 className="animate-spin" size={18}/> : <Link2 size={18}/>} Analisar link
+          {busy ? <Loader2 className="animate-spin" size={18}/> : <Link2 size={18}/>} Verificar download
         </button>
+        {busy && <p role="status" className="text-sm text-zinc-300">{info ? 'Preparando o arquivo…' : 'Verificando o link…'}</p>}
       </form>
 
       {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200 flex gap-2"><AlertCircle size={20} className="shrink-0"/>{error}</div>}

@@ -1,3 +1,28 @@
+import { useState } from 'react';
+import { sourceFor } from '../lib/sources';
+
+function QuickVideo() {
+  const [link, change] = useState('');
+  const [video, show] = useState(null);
+  const source = sourceFor(link);
+  const valid = source?.name === 'YouTube';
+  return <section className="space-y-3">
+    <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (valid) show(source); }}>
+      <h2 className="text-lg font-bold">Ouvir YouTube sem entrar</h2>
+      <div className="flex gap-2">
+        <input type="url" required placeholder="Cole o link do YouTube" aria-label="Link do YouTube"
+          className="min-w-0 flex-1 rounded-xl bg-raise px-3" value={link} onChange={e => change(e.target.value)}/>
+        <button className="pill primary" disabled={!valid}>Tocar</button>
+      </div>
+      {link && !valid && <p className="text-sm text-rose-200">Cole um link completo do YouTube ou YouTube Music.</p>}
+    </form>
+    {video && <>
+      <iframe title="YouTube" className="w-full aspect-video min-h-[200px] rounded-xl" src={video.src + '&autoplay=1'}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>
+      <button className="pill" onClick={() => show(null)}>Fechar vídeo</button>
+    </>}
+  </section>;
+}
 import { useAuth } from '../store/auth';
 import { supabase } from '../lib/supabase';
 import AuthForm from './AuthForm.jsx';
@@ -15,9 +40,10 @@ export default function LoginGate({ children }) {
         <div className="w-full max-w-md space-y-6">
           <div className="flex justify-center"><Logo size={44} /></div>
           <div className="text-center">
-            <h1 className="text-2xl font-extrabold tracking-tight">Entre para ouvir</h1>
-            <p className="mt-1 text-zinc-400">Leve suas playlists do computador ao celular.</p>
+            <h1 className="text-2xl font-extrabold tracking-tight">Sua música no Echo</h1>
+            <p className="mt-1 text-zinc-400">Entre para buscar por nome e salvar suas playlists.</p>
           </div>
+          <QuickVideo/>
           <AuthForm />
         </div>
       </div>

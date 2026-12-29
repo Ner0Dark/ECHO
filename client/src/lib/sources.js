@@ -14,9 +14,22 @@ export function sourceFor(input) {
   }
   if (['youtube.com','m.youtube.com','music.youtube.com','youtu.be'].includes(host)) {
     const id = host === 'youtu.be' ? path.slice(1) : path === '/watch' ? u.searchParams.get('v') : path.match(/^\/(?:shorts|embed|live)\/([^/]+)$/)?.[1];
-    if (/^[\w-]{11}$/.test(id || '')) return { name: 'YouTube', src: 'https://www.youtube.com/embed/' + id + '?playsinline=1', height: 225 };
+    if (/^[\w-]{11}$/.test(id || '')) return { name: 'YouTube', videoId: id, src: 'https://www.youtube.com/embed/' + id + '?playsinline=1', height: 225 };
     const list = u.searchParams.get('list');
     if (path === '/playlist' && /^[\w-]{10,90}$/.test(list || '')) return { name: 'YouTube', src: 'https://www.youtube.com/embed/videoseries?list=' + list, height: 225 };
   }
   return null;
+}
+
+export function playable(input) {
+  const source = sourceFor(input);
+  if (!source) return null;
+  const id = source.videoId;
+  if (!id) return { id: source.src, external: input.trim(), title: source.name };
+  const cover = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+  return {
+    id: 'yt:' + id, videoId: id, title: 'Vídeo do YouTube', duration: 0,
+    artist: { id: null, name: 'YouTube' },
+    album: { title: 'YouTube', cover_small: cover, cover_medium: cover, cover_big: cover, cover_xl: cover },
+  };
 }
