@@ -7,3 +7,5 @@ Abra uma capa para ver as faixas. Deslize para trocar de álbum ou use as setas,
 O código anterior em client/ e server/ não integra a nova imagem de produção. O novo site não usa Supabase. Antes de substituir a implantação e excluir dados, confira o projeto, exporte banco e arquivos, valide a restauração numa cópia isolada e preserve a configuração do Render de forma segura. Não versione backups ou segredos.
 
 Arte e faixas de demonstração originais geradas para este projeto. Ícones Lucide e jsmediatags distribuídos com licenças em vinyl/public/licenses.txt.
+
+Para gerar o HTML portátil, execute `node vinyl/bundle.mjs` na raiz. Abra Echo.html no navegador.
