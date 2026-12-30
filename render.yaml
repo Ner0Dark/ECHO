@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: echo-vinyl
+    runtime: docker
+    healthCheckPath: /
+    autoDeployTrigger: off
