@@ -1,10 +1,17 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#131110"><title>Echo • Discos</title>
 <link rel="stylesheet" href="style.css">
 <body>
+<div id="ambience"></div>
+<div id="welcome" role="dialog" aria-label="Boas-vindas ao Echo">
+<div class="grooves"><div class="emblem"><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="word">echo</div>
+<div class="intro-progress"></div>
+<button id="skipIntro">Pular abertura</button>
+</div>
 <header><button id="home" aria-label="Echo"><i></i><i></i><i></i><i></i><i></i><strong>echo</strong></button>
-<nav><button id="albums">Álbuns</button><button id="likes">Favoritas</button><button id="deck">Toca-discos</button></nav>
+<nav><button id="albums">Álbuns</button><button id="lists">Playlists</button><button id="likes">Favoritas</button><button id="deck">Toca-discos</button></nav>
 <div class="tools"><button id="search" title="Buscar"></button><button id="importer" title="Importar músicas"></button><button id="expand" title="Tela cheia"></button></div></header>
 <main></main>
 <footer><button id="current"></button><div class="transport"><div id="controls"></div><div class="time"><span id="elapsed">0:00</span><input aria-label="Posição" id="seek" type="range" min="0" max="1000" value="0"><span id="total"></span></div></div><div class="tools"><button id="queue" title="Faixas"></button><button id="mute" title="Som"></button><input type="range" id="volume" value="85" aria-label="Volume"></div></footer>
-<input id="files" hidden multiple type="file" accept="audio/*"><audio preload="metadata"></audio><aside role="status"></aside>
-<script src="tags.js"></script><script src="icons.js"></script><script src="app.js"></script></body></html>
+<input id="folder" hidden multiple webkitdirectory type="file"><input id="files" hidden multiple type="file" accept="audio/*"><audio preload="metadata"></audio><aside role="status"></aside>
+<script src="tags.js"></script><script src="icons.js"></script><script src="motion.js"></script><script src="app.js"></script><script src="studio.js"></script></body></html>

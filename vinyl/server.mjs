@@ -33,8 +33,10 @@ async function catalog(p) {
     .map((t) => ({
       title: q ? t.collectionName : t.trackName,
       artist: t.artistName,
+      album: t.collectionName,
       id: t.collectionId,
       cover: t.artworkUrl100,
+      link: /^https:\/\/music\.apple\.com\//.test(t.trackViewUrl) ? t.trackViewUrl : "",
     }));
   if (cache.size >= 128) cache.delete(cache.keys().next().value);
   cache.set(url, { data, exp: Date.now() + 3600000 });

@@ -8,6 +8,7 @@ const embed = (f) =>
 const assets = {};
 for (let i = 0; i < 9; i++)
   for (const f of ["c" + i + ".jpg", i + ".mp3"]) assets[f] = embed(f);
+assets["intro.mp3"] = embed("intro.mp3");
 assets["sunset.mp3"] = embed("sunset.mp3");
 let html = String(read("index.html")).replace(
   '<link rel="stylesheet" href="style.css">',

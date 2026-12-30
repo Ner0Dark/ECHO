@@ -91,6 +91,7 @@ let idx = 2,
 let likes = new Set(
   JSON.parse(localStorage.getItem("echo-vinyl-hearts") || "[]"),
 );
+let collections=JSON.parse(localStorage.getItem("echo-sets")||"[]"),activeSet=0,idle
 const all = () => albums.flatMap((a) => a.songs);
 const cover = (a) =>
   '<span class="cover a' +
@@ -123,10 +124,14 @@ function focusOn(el) {
 }
 function render(page = view) {
   const old = view;
+  const frame=captureArt(old,page);
   view = page;
   request++;
   if (old !== view) main.scrollTop = 0;
   const a = albums[idx];
+  document.body.classList.toggle("listening",view==="deck")
+  $("#ambience").style.backgroundImage="url("+(view==="deck"?song.a:a).cover+")"
+  wake()
   document.body.style.setProperty(
     "--glow",
     colors[(view === "deck" ? song.a : a).i % 9],
@@ -161,7 +166,7 @@ function render(page = view) {
       if (!card) {
         card = document.createElement("button");
         card.dataset.album = j;
-        card.innerHTML = cover(b);
+        card.innerHTML = cover(b)+'<span class="spine">'+esc(b.artist+" • "+b.name)+'</span>';
         stage.append(card);
       }
       card.title = b.name + " • " + b.artist;
@@ -171,7 +176,7 @@ function render(page = view) {
         "--x:" +
         Math.sign(d) * (66 + 32 * (k - 1)) +
         "%;--r:" +
-        -Math.sign(d) * 54 +
+        -Math.sign(d) * 63 +
         "deg;--k:" +
         (k ? 0.94 - 0.045 * k : 1) +
         ";z-index:" +
@@ -195,7 +200,7 @@ function render(page = view) {
       esc(song.title) +
       "</b><span>" +
       esc(song.artist) +
-      '</span></div></div><div class="arm"></div></div><h1>' +
+      '</span></div></div><div class="arm" role="slider" tabindex="0" aria-label="Agulha" aria-valuemin="0" aria-valuemax="100"><span></span></div></div><h1>' +
       esc(song.title) +
       "</h1><p>" +
       esc(song.artist) +
@@ -223,14 +228,14 @@ function render(page = view) {
     panel(
       "Buscar",
       portable
-        ? "Busque na coleção local. Use o servidor Echo para consultar o catálogo online."
-        : "Pesquise na sua coleção ou procure álbuns pelo nome ou artista.",
+        ? "Busque por faixa, artista ou álbum na sua coleção."
+        : "Busque na coleção ou consulte o catálogo da Apple. Faixas importadas tocam no Echo.",
     );
     $(".panel").insertAdjacentHTML(
       "beforeend",
       '<form><input type="search" aria-label="Buscar" placeholder="Álbum, artista ou faixa" maxlength="120"><div class="actions"><button class="pill">' +
         icons.search +
-        ' Buscar álbuns online</button></div></form><div class="rows"></div>',
+        ' Buscar álbuns na Apple</button></div></form><div class="rows"></div>',
     );
     $("form input").oninput = (e) => {
       request++;
@@ -241,7 +246,8 @@ function render(page = view) {
         ),
       );
     };
-    if (portable) $("form .actions").remove();
+    if(portable)$("form .actions").innerHTML='<a target="_blank" rel="noopener" href="https://www.deezer.com/search/">Buscar no Deezer ↗</a>'
+    if(portable)$("form input").addEventListener("input",e=>{$("form a").href="https://www.deezer.com/search/"+encodeURIComponent(e.target.value)})
     $("form").onsubmit = (e) => {
       e.preventDefault();
       const q = $("form input").value.trim();
@@ -249,6 +255,8 @@ function render(page = view) {
     };
     $("form input").focus();
     rows(all());
+  } else if(view==="lists"||view==="mix"||view==="edit"){
+    showSets()
   } else if (view === "import") {
     panel(
       "Importar músicas",
@@ -258,13 +266,14 @@ function render(page = view) {
       "beforeend",
       '<div class="actions"><button class="pill" data-import>' +
         icons.plus +
-        " Escolher arquivos</button></div>",
+        " Escolher arquivos</button><button data-folder>Importar pasta</button></div>",
     );
   } else {
     panel(view === "likes" ? "Favoritas" : "Fila de reprodução", "");
     $(".panel").insertAdjacentHTML("beforeend", '<div class="rows"></div>');
     rows(view === "likes" ? all().filter((t) => likes.has(t.id)) : queue);
   }
+  animateScene(old,view,frame);
   sync();
 }
 function panel(title, desc) {
@@ -318,20 +327,23 @@ async function catalog(q, id) {
     if (!res.ok) throw Error();
     const items = await res.json();
     if (token !== request) return;
-    results = items;
+    const normalize = value => String(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const key = (title,artist,album) => [title,artist,album].map(normalize).join("|");
+    const library = new Map(all().filter(t=>t.a.custom).map(t=>[key(t.title,t.artist,t.a.name),t]));
+    const matches = items.map(t=>library.get(key(t.title,t.artist,t.album)));
+    results = id ? matches.filter(Boolean) : items;
+    let localIndex=0;
     $(".rows").innerHTML =
       (id
-        ? "<button data-online>" + icons["arrow-left"] + " Resultados</button>"
+        ? "<button data-online>" + icons["arrow-left"] + " Resultados</button><p>"+esc(items[0]?.album||"")+"</p>"
         : "") +
       items
         .map((t, i) =>
           id
-            ? '<div class="line"><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' +
-              encodeURIComponent(t.artist + " " + t.title) +
-              '">' +
-              icons["external-link"] +
-              info(t) +
-              " YouTube</a></div>"
+            ? matches[i] ? '<div class="line"><button data-song="'+localIndex+++'">'+icons.play+info(t)+' · Echo</button></div>'
+            : '<div class="line"><a target="_blank" rel="noopener noreferrer" href="'+
+              esc(t.link||"https://music.apple.com/br/search?term="+encodeURIComponent(t.artist+" "+t.title))+
+              '">'+icons["external-link"]+info(t)+' Apple Music</a></div>'
             : '<div class="line"><button data-result="' +
               i +
               '"><img width="48" height="48" alt="" src="' +
@@ -349,12 +361,17 @@ async function catalog(q, id) {
   }
 }
 function sync() {
-  $("#current").innerHTML = cover(song.a) + info(song);
+  if($("#current").dataset.track!==song.id){
+    $("#current").dataset.track=song.id
+    $("#current").innerHTML = cover(song.a) + info(song);
+    rise($("#current em"))
+  }
   $("#play").innerHTML = icons[audio.paused ? "play" : "pause"];
   $("#play").title = audio.paused ? "Tocar" : "Pausar";
   $("#shuffle").classList.toggle("on", shuffle);
   $("#repeat").classList.toggle("on", repeat);
   document.body.classList.toggle("playing", !audio.paused);
+  if(view==="deck")wake();
   $("#total").textContent = fmt(song.duration || audio.duration);
   $("#mute").innerHTML =
     icons[audio.muted || !audio.volume ? "volume-x" : "volume-2"];
@@ -405,8 +422,9 @@ audio.onloadedmetadata = () => {
 audio.ontimeupdate = () => {
   const p = audio.currentTime / audio.duration || 0;
   $("#seek").value = p * 1000;
+  $(".arm")?.setAttribute("aria-valuenow",Math.round(p*100));
   $("#elapsed").textContent = fmt(audio.currentTime);
-  document.body.style.setProperty("--angle", 24 + 13 * p + "deg");
+  document.body.style.setProperty("--angle", 14 + 23 * p + "deg");
 };
 $("#controls").innerHTML =
   button("shuffle", "shuffle", "Aleatório") +
@@ -467,6 +485,7 @@ document.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if(b.closest("#welcome")) return;
   if (actions[b.id]) return actions[b.id]();
   if (d.album != null) {
     if (Date.now() - swipe < 400) return;
@@ -487,22 +506,25 @@ document.onclick = (e) => {
     shuffle = "random" in d;
     start(queue[shuffle ? Math.floor(Math.random() * queue.length) : +d.song]);
   } else if ("import" in d) $("#files").click();
+  else if ("folder" in d) $("#folder").click();
   else if ("online" in d) catalog($("form input").value);
   else if (d.result != null) catalog("", results[d.result].id);
   else if (d.go || b.id) render(d.go || b.id);
 };
-let x;
-main.ontouchstart = (e) => (x = e.touches[0].clientX);
-main.ontouchend = (e) => {
-  let dx = e.changedTouches[0].clientX - x;
-  if (view === "albums" && Math.abs(dx) > 42) {
-    swipe = Date.now();
-    move(Math.sign(-dx));
-  }
-};
+function wake(){
+ clearTimeout(idle)
+ document.body.classList.remove("immersed")
+ if(view==="deck"&&!audio.paused)idle=setTimeout(()=>{if(view==="deck"&&!audio.paused)document.body.classList.add("immersed")},3800)
+}
 document.onkeydown = (e) => {
   const k = e.key,
     f = document.activeElement;
+  if(f.matches(".arm") && ["ArrowLeft","ArrowRight","Enter"].includes(k)){
+    e.preventDefault()
+    if(k==="Enter")toggle()
+    else if(isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(k==="ArrowLeft"?-5:5)))
+    return
+  }
   if (k === "Escape" || e.keyCode === 10009 || e.keyCode === 461) {
     e.preventDefault();
     render("albums");
@@ -510,7 +532,7 @@ document.onkeydown = (e) => {
     return;
   }
   if (
-    (f.type === "search" && k !== "ArrowDown") ||
+    ((f.type === "text" || f.type === "search") && k !== "ArrowDown") ||
     (f.type === "range" && ["ArrowLeft", "ArrowRight"].includes(k))
   )
     return;
@@ -547,7 +569,7 @@ document.onkeydown = (e) => {
   let best,
     score = Infinity;
   for (const b of document.querySelectorAll(
-    "button:not(.card),.front,input:not([hidden]),a",
+    "button:not(.card),.front,input:not([hidden]),a,.arm",
   )) {
     if (
       !b.offsetWidth ||
@@ -611,11 +633,12 @@ try {
 } catch {
   toast("Armazenamento indisponível.");
 }
-$("#files").onchange = async (e) => {
+$("#folder").onchange = $("#files").onchange = async (e) => {
   let first,
     saved = true,
     i = 0;
   for (const file of e.target.files) {
+    if (!file.type.startsWith("audio/")&&!/\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(file.name)) continue;
     toast("Lendo " + ++i + " de " + e.target.files.length);
     const tags = await new Promise((resolve) =>
       jsmediatags.read(file, {
@@ -629,7 +652,7 @@ $("#files").onchange = async (e) => {
       file,
       title: tags.title || file.name.replace(/\.[^.]+$/, ""),
       artist,
-      album: tags.album || "Sem álbum",
+      album: tags.album || file.webkitRelativePath?.split("/").at(-2) || "Sem álbum",
       albumArtist: tags.TPE2?.data || artist,
       order: parseInt(tags.track) || 0,
       id: [file.name, file.size, file.lastModified].join(":"),

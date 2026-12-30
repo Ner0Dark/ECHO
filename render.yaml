@@ -2,5 +2,7 @@ services:
   - type: web
     name: echo-vinyl
     runtime: docker
+    branch: echo-vinil
+    plan: free
     healthCheckPath: /
-    autoDeployTrigger: off
+    autoDeployTrigger: "off"
